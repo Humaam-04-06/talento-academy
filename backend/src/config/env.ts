@@ -6,9 +6,11 @@ interface EnvConfig {
   port: number;
   mongodbUri: string;
   nodeEnv: string;
+  jwtSecret: string;
+  jwtExpiresIn: string;
 }
 
-const requiredVars = ['PORT', 'MONGODB_URI'] as const;
+const requiredVars = ['PORT', 'MONGODB_URI', 'JWT_SECRET'] as const;
 
 function loadEnv(): EnvConfig {
   const missing = requiredVars.filter((key) => {
@@ -34,6 +36,8 @@ function loadEnv(): EnvConfig {
     port: parsedPort,
     mongodbUri: process.env.MONGODB_URI!.trim(),
     nodeEnv: process.env.NODE_ENV?.trim() || 'development',
+    jwtSecret: process.env.JWT_SECRET!.trim(),
+    jwtExpiresIn: process.env.JWT_EXPIRES_IN?.trim() || '7d',
   });
 }
 
