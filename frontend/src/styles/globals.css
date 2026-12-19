@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@theme {
+  --color-matte: #10110f;
+  --color-charcoal: #191b18;
+  --color-lime: #c8ff00;
+  --color-mint: #b8d8a5;
+  --color-warm: #f5f5f0;
+  --color-muted: #a4a89f;
+  --color-line: #30342c;
+  --color-olive: #252a20;
+  --color-surface: #edefe8;
+  --color-ink: #10110f;
+  --color-stone: #5c6158;
+  --font-display: "Space Grotesk", "Segoe UI", sans-serif;
+  --font-sans: "Inter", "Segoe UI", sans-serif;
+  --breakpoint-sm: 375px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1440px;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--color-matte);
+  color: var(--color-warm);
+  font-family: var(--font-sans);
+  line-height: 1.65;
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.035em;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-lime) 35%, transparent);
+  color: var(--color-warm);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-lime);
+  outline-offset: 3px;
+}
+
+.bg-grid {
+  background-image:
+    linear-gradient(to right, rgba(200, 255, 0, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(200, 255, 0, 0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.bg-grid-light {
+  background-image:
+    linear-gradient(to right, rgba(16, 17, 15, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 17, 15, 0.06) 1px, transparent 1px);
+  background-size: 42px 42px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
