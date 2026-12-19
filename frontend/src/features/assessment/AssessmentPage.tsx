@@ -1,11 +1,14 @@
-import { PlaceholderPage } from '@/pages/PlaceholderPage';
+import { AiWorkspace } from '@/components/ui/AiWorkspace';
 
 export function AssessmentPage() {
   return (
-    <PlaceholderPage
+    <AiWorkspace
       eyebrow="AI feature"
       title="Quiz and Assessment"
-      description="Assessment flows will connect to the quiz API in a later frontend task."
+      description="Request a practice assessment. Questions appear only when the academy service returns them."
+      endpoint="/api/ai/assessment"
+      promptLabel="Which topic should the assessment cover?"
+      placeholder="Create a short quiz on programming fundamentals."
     />
   );
 }

@@ -13,7 +13,7 @@ export function ErrorState({
   onRetry,
 }: ErrorStateProps) {
   return (
-    <div className="rounded-[24px] border border-line bg-charcoal px-6 py-10 text-center">
+    <div className="rounded-[28px] border border-line bg-charcoal px-6 py-10 text-center">
       <AlertCircle className="mx-auto h-8 w-8 text-red-300" aria-hidden="true" />
       <h3 className="mt-4 font-display text-2xl">{title}</h3>
       <p className="mt-2 text-muted">{description}</p>

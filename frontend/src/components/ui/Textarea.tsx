@@ -23,8 +23,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${fieldId}-error` : undefined}
         className={cn(
-          'min-h-32 rounded-2xl border bg-charcoal px-4 py-3 text-warm placeholder:text-muted',
-          'transition duration-200 focus:border-lime',
+          'min-h-32 rounded-2xl border bg-olive/70 px-4 py-3 text-warm placeholder:text-muted',
+          'transition duration-200 focus:border-lime focus:bg-charcoal',
           error ? 'border-red-400' : 'border-line',
           className
         )}

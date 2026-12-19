@@ -1,16 +1,13 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
-import { NavLink } from 'react-router-dom';
+import { useEffect } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
+import { Logo } from '@/components/ui/Logo';
+import { aiLinks, primaryLinks } from '@/data/navigation';
+import { useAuth } from '@/features/authentication/AuthProvider';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { cn } from '@/utils/cn';
-
-const links = [
-  { to: '/courses', label: 'Courses' },
-  { to: '/workshops', label: 'Workshops' },
-  { to: '/mentors', label: 'Mentors' },
-  { to: '/about', label: 'About' },
-];
 
 interface MobileNavigationProps {
   open: boolean;
@@ -19,6 +16,12 @@ interface MobileNavigationProps {
 
 export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
   const reduced = usePrefersReducedMotion();
+  const location = useLocation();
+  const { isAuthenticated, logout } = useAuth();
+
+  useEffect(() => {
+    onClose();
+  }, [location.pathname, onClose]);
 
   return (
     <AnimatePresence>
@@ -38,24 +41,23 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
           />
           <motion.nav
             aria-label="Mobile"
-            className="absolute right-0 top-0 flex h-full w-[min(100%,22rem)] flex-col border-l border-line bg-charcoal p-6"
+            className="absolute right-0 top-0 flex h-full w-[min(100%,22rem)] flex-col overflow-y-auto border-l border-line bg-charcoal p-6"
             initial={reduced ? false : { x: 32 }}
             animate={{ x: 0 }}
             exit={reduced ? undefined : { x: 32 }}
             transition={{ duration: 0.28 }}
           >
             <div className="mb-8 flex items-center justify-between">
-              <p className="font-display text-xl">Menu</p>
+              <Logo compact />
               <Button variant="icon" icon={<X className="h-4 w-4" />} onClick={onClose}>
                 Close menu
               </Button>
             </div>
             <div className="grid gap-2">
-              {links.map((link) => (
+              {primaryLinks.map((link) => (
                 <NavLink
                   key={link.to}
                   to={link.to}
-                  onClick={onClose}
                   className={({ isActive }) =>
                     cn(
                       'rounded-2xl px-4 py-3 text-base transition',
@@ -67,13 +69,45 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
                 </NavLink>
               ))}
             </div>
-            <NavLink
-              to="/courses"
-              onClick={onClose}
-              className="mt-auto inline-flex h-12 items-center justify-center rounded-full bg-lime font-semibold text-matte"
-            >
-              Explore Courses
-            </NavLink>
+            <p className="mt-6 px-4 text-xs font-semibold uppercase tracking-[0.18em] text-mint">
+              AI Learning
+            </p>
+            <div className="mt-2 grid gap-2">
+              {aiLinks.map((link) => (
+                <NavLink
+                  key={link.to}
+                  to={link.to}
+                  className={({ isActive }) =>
+                    cn(
+                      'rounded-2xl px-4 py-3 text-sm transition',
+                      isActive ? 'bg-lime text-matte' : 'text-warm hover:bg-matte'
+                    )
+                  }
+                >
+                  {link.label}
+                </NavLink>
+              ))}
+            </div>
+            <div className="mt-auto grid gap-3 pt-8">
+              {isAuthenticated ? (
+                <Button variant="outline" onClick={logout}>
+                  Log out
+                </Button>
+              ) : (
+                <NavLink
+                  to="/login"
+                  className="inline-flex h-12 items-center justify-center rounded-full border border-line font-semibold text-warm"
+                >
+                  Login
+                </NavLink>
+              )}
+              <NavLink
+                to="/register"
+                className="inline-flex h-12 items-center justify-center rounded-full bg-lime font-semibold text-matte"
+              >
+                Join Academy
+              </NavLink>
+            </div>
           </motion.nav>
         </motion.div>
       ) : null}

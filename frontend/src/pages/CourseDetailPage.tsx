@@ -1,14 +1,117 @@
-import { useParams } from 'react-router-dom';
-import { PlaceholderPage } from '@/pages/PlaceholderPage';
+import { Link, useParams } from 'react-router-dom';
+import { Badge } from '@/components/ui/Badge';
+import { Container } from '@/components/ui/Container';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { PageHero } from '@/components/ui/PageHero';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { getDemoCourse, useCourse } from '@/hooks/useCatalogue';
 
 export function CourseDetailPage() {
   const { id } = useParams();
+  const demoCourse = getDemoCourse(id);
+  const courseQuery = useCourse(id);
+  const course = demoCourse ?? courseQuery.data;
+
+  if (!demoCourse && courseQuery.isLoading) {
+    return (
+      <Container className="py-16">
+        <Skeleton className="h-64" />
+      </Container>
+    );
+  }
+
+  if (!demoCourse && courseQuery.isError) {
+    return (
+      <Container className="py-16">
+        <ErrorState
+          title="Course unavailable"
+          description="This course could not be loaded from the academy catalogue."
+          onRetry={() => courseQuery.refetch()}
+        />
+      </Container>
+    );
+  }
+
+  if (!course) {
+    return (
+      <Container className="py-16">
+        <EmptyState
+          title="Course not found"
+          description="The requested course is not available in the published catalogue."
+          action={
+            <Link to="/courses" className="text-lime">
+              Back to courses
+            </Link>
+          }
+        />
+      </Container>
+    );
+  }
 
   return (
-    <PlaceholderPage
-      eyebrow="Course detail"
-      title={`Course ${id ?? ''}`}
-      description="Overview, curriculum, outcomes, and prerequisites will load from the backend later."
-    />
+    <div>
+      <PageHero
+        eyebrow={course.demo ? 'Demo preview' : course.category}
+        title={course.title}
+        description={course.description}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Badge tone="mint">{course.category}</Badge>
+            <Badge tone="neutral">{course.level}</Badge>
+            {course.demo ? <Badge tone="neutral">Not an official offering</Badge> : null}
+          </div>
+        }
+      />
+      <Container className="grid gap-8 py-12 lg:grid-cols-[1.4fr_0.6fr] md:py-16">
+        <div className="grid gap-6">
+          <section className="rounded-[28px] border border-line bg-charcoal p-6">
+            <h2 className="font-display text-2xl">Overview</h2>
+            <p className="mt-3 text-muted">{course.description}</p>
+            <p className="mt-4 text-sm text-mint">Duration: {course.duration}</p>
+          </section>
+          <section className="rounded-[28px] border border-line bg-charcoal p-6">
+            <h2 className="font-display text-2xl">Learning outcomes</h2>
+            {course.outcomes.length > 0 ? (
+              <ul className="mt-4 grid gap-2 text-muted">
+                {course.outcomes.map((outcome) => (
+                  <li key={outcome}>• {outcome}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-muted">Outcomes will appear when they are published for this course.</p>
+            )}
+          </section>
+          <section className="rounded-[28px] border border-line bg-charcoal p-6">
+            <h2 className="font-display text-2xl">Prerequisites</h2>
+            {course.prerequisites.length > 0 ? (
+              <ul className="mt-4 grid gap-2 text-muted">
+                {course.prerequisites.map((item) => (
+                  <li key={item}>• {item}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-muted">No prerequisites have been published for this course.</p>
+            )}
+          </section>
+        </div>
+        <aside className="h-fit rounded-[28px] border border-line bg-olive p-6">
+          <h2 className="font-display text-2xl">Next step</h2>
+          <p className="mt-3 text-sm text-muted">
+            {course.demo
+              ? 'This is a demo preview. Official registration will open when published courses are available.'
+              : 'Register as a student or send an inquiry about this program.'}
+          </p>
+          <div className="mt-6 grid gap-3">
+            <Link to="/register" className="inline-flex h-12 items-center justify-center rounded-full bg-lime font-semibold text-matte">
+              Join Academy
+            </Link>
+            <Link to="/inquiry" className="inline-flex h-12 items-center justify-center rounded-full border border-line font-semibold">
+              Send an inquiry
+            </Link>
+          </div>
+        </aside>
+      </Container>
+    </div>
   );
 }

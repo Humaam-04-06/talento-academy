@@ -1,31 +1,47 @@
+import { ArrowUpRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
+import type { Course } from '@/types/catalogue';
 
 interface CourseCardProps {
-  title: string;
-  category: string;
-  level: string;
-  duration: string;
-  sample?: boolean;
+  course: Course;
 }
 
-export function CourseCard({
-  title,
-  category,
-  level,
-  duration,
-  sample = false,
-}: CourseCardProps) {
+export function CourseCard({ course }: CourseCardProps) {
   return (
-    <Card>
-      <div className="flex items-center justify-between gap-3">
-        <Badge tone="mint">{category}</Badge>
-        {sample ? <Badge tone="neutral">Sample content</Badge> : null}
+    <Card className="flex h-full flex-col overflow-hidden p-0">
+      <div className="relative h-36 bg-olive">
+        <div className="absolute inset-0 bg-grid opacity-70" />
+        <div className="absolute left-5 top-5 flex flex-wrap gap-2">
+          <Badge tone="mint">{course.category}</Badge>
+          {course.demo ? <Badge tone="neutral">Demo preview</Badge> : null}
+        </div>
+        <div className="absolute bottom-4 right-5 font-display text-4xl text-lime/80">
+          {course.level.slice(0, 1).toUpperCase()}
+        </div>
       </div>
-      <h3 className="mt-5 font-display text-2xl text-warm">{title}</h3>
-      <p className="mt-3 text-sm text-muted">
-        {level} · {duration}
-      </p>
+      <div className="flex flex-1 flex-col p-6">
+        <h3 className="font-display text-2xl text-warm">{course.title}</h3>
+        <p className="mt-3 line-clamp-3 text-sm text-muted">{course.description}</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {course.outcomes.slice(0, 3).map((topic) => (
+            <span key={topic} className="rounded-full border border-line px-3 py-1 text-xs text-muted">
+              {topic}
+            </span>
+          ))}
+        </div>
+        <p className="mt-4 text-sm capitalize text-mint">
+          {course.level} · {course.duration}
+        </p>
+        <Link
+          to={`/courses/${course.id}`}
+          className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-lime hover:text-mint"
+        >
+          Explore course
+          <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      </div>
     </Card>
   );
 }
