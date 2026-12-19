@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { NavLink, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { Logo } from '@/components/ui/Logo';
@@ -18,16 +19,39 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
   const reduced = usePrefersReducedMotion();
   const location = useLocation();
   const { isAuthenticated, logout } = useAuth();
+  const previousPath = useRef(location.pathname);
 
   useEffect(() => {
-    onClose();
+    if (previousPath.current !== location.pathname) {
+      previousPath.current = location.pathname;
+      onClose();
+    }
   }, [location.pathname, onClose]);
 
-  return (
+  useEffect(() => {
+    if (!open) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, onClose]);
+
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
       {open ? (
         <motion.div
-          className="fixed inset-0 z-40 lg:hidden"
+          className="fixed inset-0 z-50 lg:hidden"
           initial={reduced ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={reduced ? undefined : { opacity: 0 }}
@@ -58,6 +82,7 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
                 <NavLink
                   key={link.to}
                   to={link.to}
+                  onClick={onClose}
                   className={({ isActive }) =>
                     cn(
                       'rounded-2xl px-4 py-3 text-base transition',
@@ -77,6 +102,7 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
                 <NavLink
                   key={link.to}
                   to={link.to}
+                  onClick={onClose}
                   className={({ isActive }) =>
                     cn(
                       'rounded-2xl px-4 py-3 text-sm transition',
@@ -96,6 +122,7 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
               ) : (
                 <NavLink
                   to="/login"
+                  onClick={onClose}
                   className="inline-flex h-12 items-center justify-center rounded-full border border-line font-semibold text-warm"
                 >
                   Login
@@ -103,6 +130,7 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
               )}
               <NavLink
                 to="/register"
+                onClick={onClose}
                 className="inline-flex h-12 items-center justify-center rounded-full bg-lime font-semibold text-matte"
               >
                 Join Academy
@@ -111,6 +139,7 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
           </motion.nav>
         </motion.div>
       ) : null}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

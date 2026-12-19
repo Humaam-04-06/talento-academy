@@ -1,4 +1,21 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+function isLocalAddress(url: string): boolean {
+  return /^(https?:\/\/)?(localhost|127\.0\.0\.1|\[::1\])(?::|\/|$)/i.test(url);
+}
+
+function resolveApiBaseUrl(): string {
+  const configured = import.meta.env.VITE_API_BASE_URL?.trim();
+  if (configured && !(import.meta.env.PROD && isLocalAddress(configured))) {
+    return configured.replace(/\/$/, '');
+  }
+
+  if (import.meta.env.DEV) {
+    return 'http://localhost:5000';
+  }
+
+  return '';
+}
+
+const API_BASE_URL = resolveApiBaseUrl();
 
 export class ApiError extends Error {
   status: number;
@@ -36,6 +53,10 @@ function isSuccessBody<T>(value: unknown): value is ApiSuccessBody<T> {
 }
 
 export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  if (!API_BASE_URL || (import.meta.env.PROD && isLocalAddress(API_BASE_URL))) {
+    throw new ApiError('Academy server is not available on this deployment.', 0, 'API_UNAVAILABLE');
+  }
+
   let response: Response;
 
   try {
