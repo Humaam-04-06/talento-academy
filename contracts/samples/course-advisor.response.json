@@ -1,0 +1,42 @@
+{
+  "success": true,
+  "data": {
+    "conversationId": "adv_01",
+    "reply": "Based on your beginner HTML/CSS background, a structured frontend course is the best next step.",
+    "profile": {
+      "interests": ["web development"],
+      "goal": "Get a junior frontend role",
+      "skillLevel": "beginner",
+      "preferredFormat": "online",
+      "weeklyHours": 8
+    },
+    "recommendations": [
+      {
+        "id": "rec_01",
+        "offeringType": "course",
+        "offeringId": "course_placeholder_id",
+        "title": "Published course title from academy data",
+        "level": "beginner",
+        "suitabilityScore": 0.91,
+        "reasons": [
+          "Matches beginner skill level",
+          "Covers the stated frontend goal"
+        ],
+        "officialPath": "/courses/course_placeholder_id"
+      }
+    ],
+    "comparison": [
+      {
+        "offeringId": "course_placeholder_id",
+        "title": "Published course title from academy data",
+        "level": "beginner",
+        "duration": "8 weeks",
+        "format": "online"
+      }
+    ],
+    "followUpQuestions": [
+      "Do you prefer live workshops or self-paced study?"
+    ],
+    "disclaimer": "Recommendations are advisory and use published academy offerings only."
+  }
+}
