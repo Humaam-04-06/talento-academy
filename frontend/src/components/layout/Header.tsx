@@ -1,4 +1,4 @@
-import { Menu } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { MobileNavigation } from '@/components/layout/MobileNavigation';
@@ -82,10 +82,10 @@ export function Header() {
             className="lg:hidden"
             aria-expanded={open}
             aria-controls="mobile-navigation"
-            icon={<Menu className="h-4 w-4" />}
-            onClick={() => setOpen(true)}
+            icon={open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            onClick={() => setOpen((value) => !value)}
           >
-            Open menu
+            {open ? 'Close menu' : 'Open menu'}
           </Button>
         </div>
       </Container>
