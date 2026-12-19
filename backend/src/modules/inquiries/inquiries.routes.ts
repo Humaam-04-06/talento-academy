@@ -1,2 +1,9 @@
-// Placeholder — Moiz Ahmed, 20 Dec 2026
-export {};
+import { Router } from 'express';
+import { getInquiries, submitInquiry } from './inquiries.controller';
+
+const router = Router();
+
+router.post('/', submitInquiry);
+router.get('/', getInquiries);
+
+export default router;

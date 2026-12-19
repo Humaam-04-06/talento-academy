@@ -11,6 +11,7 @@ export interface IInquiry extends Document {
   learningGoal: string;
   consent: boolean;
   status: InquiryStatus;
+  profilePicture?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -60,6 +61,11 @@ const inquirySchema = new Schema<IInquiry>(
       type: String,
       enum: ['New', 'Contacted', 'Resolved'],
       default: 'New',
+    },
+    profilePicture: {
+      type: String,
+      default: '',
+      trim: true,
     },
   },
   {

@@ -2,12 +2,13 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-export type LlmProviderName = 'openai';
-export type EmbeddingProviderName = 'openai';
+export type LlmProviderName = 'openai' | 'gemini';
+export type EmbeddingProviderName = 'openai' | 'gemini';
 
 export interface LlmProviderConfig {
   provider: LlmProviderName;
   apiKey: string;
+  apiKeys: string[];
   model: string;
   baseUrl: string;
 }
@@ -15,6 +16,7 @@ export interface LlmProviderConfig {
 export interface EmbeddingProviderConfig {
   provider: EmbeddingProviderName;
   apiKey: string;
+  apiKeys: string[];
   model: string;
   baseUrl: string;
 }
@@ -46,22 +48,59 @@ function readRequired(name: string): string {
   return value;
 }
 
+function readKeyList(listVar: string, singleVar: string, fallbackKey = ''): string[] {
+  const fromList = readOptional(listVar)
+    .split(',')
+    .map((key) => key.trim())
+    .filter(Boolean);
+  if (fromList.length > 0) {
+    return fromList;
+  }
+  const single = readOptional(singleVar) || fallbackKey;
+  return single ? [single] : [];
+}
+
 export function getAiProviderConfig(): AiProviderConfig {
-  const llmApiKey = readRequired('AI_LLM_API_KEY');
-  const embeddingApiKey = readOptional('AI_EMBEDDING_API_KEY') || llmApiKey;
+  const llmApiKeys = readKeyList('AI_LLM_API_KEYS', 'AI_LLM_API_KEY');
+  if (llmApiKeys.length === 0) {
+    throw new Error(
+      'Missing required AI environment variable: AI_LLM_API_KEY (or AI_LLM_API_KEYS). Check backend/.env against backend/.env.example.'
+    );
+  }
+  const llmApiKey = llmApiKeys[0];
+  const embeddingApiKeys = readKeyList('AI_EMBEDDING_API_KEYS', 'AI_EMBEDDING_API_KEY', llmApiKey);
+  const embeddingApiKey = embeddingApiKeys[0];
+
+  const llmProvider = (readOptional('AI_LLM_PROVIDER') || 'openai') as LlmProviderName;
+  const embeddingProvider = (readOptional('AI_EMBEDDING_PROVIDER') || llmProvider) as EmbeddingProviderName;
+
+  const defaultLlmBaseUrl =
+    llmProvider === 'gemini'
+      ? 'https://generativelanguage.googleapis.com/v1beta/openai'
+      : 'https://api.openai.com/v1';
+  const defaultEmbeddingBaseUrl =
+    embeddingProvider === 'gemini'
+      ? 'https://generativelanguage.googleapis.com/v1beta/openai'
+      : 'https://api.openai.com/v1';
 
   return Object.freeze({
     llm: {
-      provider: (readOptional('AI_LLM_PROVIDER') || 'openai') as LlmProviderName,
+      provider: llmProvider,
       apiKey: llmApiKey,
-      model: readOptional('AI_LLM_MODEL') || 'gpt-4o-mini',
-      baseUrl: readOptional('AI_LLM_BASE_URL') || 'https://api.openai.com/v1',
+      apiKeys: llmApiKeys,
+      model:
+        readOptional('AI_LLM_MODEL') ||
+        (llmProvider === 'gemini' ? 'gemini-2.5-flash' : 'gpt-4o-mini'),
+      baseUrl: readOptional('AI_LLM_BASE_URL') || defaultLlmBaseUrl,
     },
     embeddings: {
-      provider: (readOptional('AI_EMBEDDING_PROVIDER') || 'openai') as EmbeddingProviderName,
+      provider: embeddingProvider,
       apiKey: embeddingApiKey,
-      model: readOptional('AI_EMBEDDING_MODEL') || 'text-embedding-3-small',
-      baseUrl: readOptional('AI_EMBEDDING_BASE_URL') || 'https://api.openai.com/v1',
+      apiKeys: embeddingApiKeys,
+      model:
+        readOptional('AI_EMBEDDING_MODEL') ||
+        (embeddingProvider === 'gemini' ? 'text-embedding-004' : 'text-embedding-3-small'),
+      baseUrl: readOptional('AI_EMBEDDING_BASE_URL') || defaultEmbeddingBaseUrl,
     },
     pinecone: {
       apiKey: readRequired('PINECONE_API_KEY'),
