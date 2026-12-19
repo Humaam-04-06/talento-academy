@@ -1,11 +1,12 @@
 import cors from 'cors';
 import express, { Request, Response } from 'express';
 import authRoutes from './modules/auth/auth.routes';
+import inquiriesRoutes from './modules/inquiries/inquiries.routes';
 
 const app = express();
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '5mb' }));
 
 app.get('/health', (_req: Request, res: Response) => {
   res.status(200).json({
@@ -16,5 +17,6 @@ app.get('/health', (_req: Request, res: Response) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/inquiries', inquiriesRoutes);
 
 export default app;

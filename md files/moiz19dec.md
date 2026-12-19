@@ -2,7 +2,7 @@
 
 **Contributor:** Moiz Ahmed  
 **Date:** 19 December 2026  
-**Branch:** `feat/moiz-backend`  
+**Branch:** `main` (earlier 19 Dec work merged via PR #1 from `moiz`)  
 **Local Workspace:** `e:\hackhathon`
 
 ---
@@ -40,21 +40,39 @@ All files and setup tasks from 18 Dec were re-verified before starting today's w
 - **`backend/src/models/FAQ.model.ts`** (`FAQ`)
   - Fields: `question`, `answer`, `category` (default `'General'`), `timestamps`.
 - **`backend/src/models/Inquiry.model.ts`** (`Inquiry`)
-  - Fields: `studentName`, `studentEmail`, optional `studentPhone`, optional `course` (`ObjectId` ref `'Course'`), optional `workshop` (`ObjectId` ref `'Workshop'`), `learningGoal`, `consent` (boolean, must be `true`), `status` (`'New' | 'Contacted' | 'Resolved'`, default `'New'`), `timestamps`.
+  - Fields: `studentName`, `studentEmail`, optional `studentPhone`, optional `course` (`ObjectId` ref `'Course'`), optional `workshop` (`ObjectId` ref `'Workshop'`), `learningGoal`, `consent` (boolean, must be `true`), `status` (`'New' | 'Contacted' | 'Resolved'`, default `'New'`), `profilePicture` (optional string, default `''` — stores Cloudinary URL from student registration), `timestamps`.
 
 ### 2. Auth Module (`backend/src/modules/auth/`)
 
 - **`backend/src/modules/auth/auth.routes.ts`**
   - Express router exposing `POST /register` and `POST /login`, mounted at `/api/auth` in `backend/src/app.ts`.
 - **`backend/src/modules/auth/auth.controller.ts`**
-  - `register` and `login` request handlers: validate request body fields, enforce public registration as `student` role, delegate to `auth.service.ts`, and format all responses/errors using `sendSuccess` / `sendError`.
+  - `register` and `login` request handlers: validate request body fields, enforce public registration as `student` role, delegate to `auth.service.ts`, and format all responses/errors using `sendSuccess` / `sendError`. (No profile picture on signup — image upload belongs to student registration/inquiries.)
 - **`backend/src/modules/auth/auth.service.ts`**
   - `registerUser`: checks duplicate email (`409 AUTH_EMAIL_EXISTS`), hashes password with `bcryptjs` (`SALT_ROUNDS = 10`), creates `User`, and signs a JWT.
   - `loginUser`: fetches user with `+passwordHash`, verifies password via `bcrypt.compare`, throws `401 AUTH_INVALID_CREDENTIALS` on mismatch, and returns `{ user, token }`.
 - **Supporting config & utility updates**
   - `backend/src/utils/apiResponse.ts`: Added `AppError`, `sendSuccess`, and `sendError` helpers.
   - `backend/src/config/env.ts` & `backend/.env.example`: Added `JWT_SECRET` (required) and `JWT_EXPIRES_IN` (optional, defaults to `'7d'`).
-  - `backend/src/app.ts`: Mounted `authRoutes` at `/api/auth`.
+  - `backend/src/app.ts`: Mounted `authRoutes` at `/api/auth` and `inquiriesRoutes` at `/api/inquiries`, and increased JSON body limit to `5mb` (`express.json({ limit: '5mb' })`) for registration image uploads.
+
+### 2b. Student Registration / Inquiries & Cloudinary Upload
+
+- **`backend/src/integrations/cloudinary.client.ts`**
+  - Added signed server-side REST upload helper (`uploadProfilePicture`) using Node's built-in `crypto` and `fetch` (no extra npm dependencies).
+  - Uploads images to the `talento-academy/avatars` folder and returns `secure_url`.
+  - Configured locally in `backend/.env` (gitignored) with `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`; empty placeholders added to `backend/.env.example`.
+- **`backend/src/modules/inquiries/`** (`inquiries.routes.ts`, `inquiries.controller.ts`, `inquiries.service.ts`)
+  - `POST /api/inquiries`: Validates `studentName`, `studentEmail`, `learningGoal`, `consent === true`, optional `studentPhone`, optional `course` / `workshop` ObjectIds, and optional `profilePicture` (PNG/JPG/WEBP/GIF data URI up to 2 MB or `http(s)://` URL). Uploads image to Cloudinary and saves the resulting URL on the `Inquiry` document.
+  - `GET /api/inquiries`: Lists inquiries populated with `course` and `workshop` summaries.
+- **Frontend handoff note:** No frontend files were modified. Signup (`POST /api/auth/register`) stays text-only; the student registration form should send optional `profilePicture` to `POST /api/inquiries`.
+
+### 2c. Gemini Multi-Key Provider Support
+
+- Updated `backend/src/config/aiProvider.ts` to support `'gemini'` alongside `'openai'` and parse comma-separated `AI_LLM_API_KEYS` / `AI_EMBEDDING_API_KEYS` into `apiKeys[]`.
+- Updated `backend/src/integrations/llm.client.ts` to automatically rotate to the next configured key on `429`, `401`, or `403` responses.
+- Configured 3 Gemini API keys locally in `backend/.env` (gitignored) using Google's OpenAI-compatible base URL (`https://generativelanguage.googleapis.com/v1beta/openai`).
+- Added empty `AI_LLM_API_KEYS=` placeholder to `backend/.env.example`.
 
 ### 3. Agreed API Response & Error Format
 
@@ -91,7 +109,7 @@ All API responses follow a consistent JSON envelope:
 ### 4. Dependencies Installed
 
 - Runtime: `bcryptjs`, `jsonwebtoken`
-- Dev (`@types`): `@types/bcryptjs`, `@types/jsonwebtoken`
+- Dev: `tsx` (replaced `ts-node-dev` in `npm run dev` for Node v22 / TypeScript 7.1.2 compatibility), `@types/bcryptjs`, `@types/jsonwebtoken`
 
 ### 5. Verification Results
 
@@ -103,13 +121,17 @@ All API responses follow a consistent JSON envelope:
 - **Database Schema & Hash Verification (Local MongoDB `127.0.0.1:27017/talento-academy`):**
   - Confirmed `User` record stored a hashed `passwordHash` (not plaintext).
   - Created and read back documents for `Course`, `Mentor`, `Workshop`, `FAQ`, and `Inquiry` without schema errors, then cleaned up test records.
+- **Cloudinary Upload Verification:**
+  - Tested `POST /api/inquiries` with a PNG data URL — returned HTTP `201` with a live Cloudinary URL (`https://res.cloudinary.com/ikkj7bar/image/upload/v1797706313/talento-academy/avatars/n76jkgirq2eab1eerk2t.png`).
+  - Confirmed `backend/.env` is ignored by git (`git status` does not list it).
 
 ---
 
 ## Files Changed Today
 
+### Merged in PR #1 (`moiz` → `main`)
 - `backend/.env.example` (modified)
-- `backend/package.json` (modified)
+- `backend/package.json` (modified — switched `dev` script to `tsx watch src/server.ts`)
 - `backend/package-lock.json` (modified)
 - `backend/src/app.ts` (modified)
 - `backend/src/config/env.ts` (modified)
@@ -125,13 +147,27 @@ All API responses follow a consistent JSON envelope:
 - `backend/src/modules/auth/auth.service.ts` (created)
 - `md files/moiz19dec.md` (created)
 
+### Later 19 Dec Backend Updates (currently uncommitted on `main`)
+- `backend/.env.example` (modified — added `AI_LLM_API_KEYS=`, `CLOUDINARY_CLOUD_NAME=`, `CLOUDINARY_API_KEY=`, `CLOUDINARY_API_SECRET=`)
+- `backend/src/app.ts` (modified — `express.json({ limit: '5mb' })`, mounted `/api/inquiries`)
+- `backend/src/config/aiProvider.ts` (modified — Gemini provider + multi-key array support)
+- `backend/src/integrations/llm.client.ts` (modified — automatic key rotation on `429`/`401`/`403`)
+- `backend/src/integrations/cloudinary.client.ts` (created — signed Cloudinary upload helper)
+- `backend/src/models/Inquiry.model.ts` (modified — added optional `profilePicture` field)
+- `backend/src/modules/inquiries/inquiries.routes.ts` (implemented — `POST /`, `GET /`)
+- `backend/src/modules/inquiries/inquiries.controller.ts` (implemented — validation including optional `profilePicture`)
+- `backend/src/modules/inquiries/inquiries.service.ts` (implemented — Cloudinary upload + DB persistence)
+- `md files/moiz19dec.md` (updated)
+
+*(Note: No `frontend/` files modified; `User.model.ts` and `auth/` remain clean with no image field.)*
+
 ---
 
 ## Night Push
 
-All changes are staged and ready to commit and push on branch `feat/moiz-backend` (not committed or pushed yet).
+Latest backend changes are ready to review, commit, and push (kept strictly inside `backend/` and `md files/`).
 
 Suggested commit message:
 ```text
-feat(backend): add Mongoose models, auth scaffolding, and API response format
+feat(backend): add Cloudinary avatar upload on register and Gemini multi-key rotation
 ```
