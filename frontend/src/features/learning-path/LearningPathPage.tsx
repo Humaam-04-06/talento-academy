@@ -1,2 +1,11 @@
-// Placeholder — Khushboo Alam, 21 Dec 2026
-export {};
+import { PlaceholderPage } from '@/pages/PlaceholderPage';
+
+export function LearningPathPage() {
+  return (
+    <PlaceholderPage
+      eyebrow="AI feature"
+      title="Smart Learning Path"
+      description="Roadmap generation will be added when the learning path API is ready."
+    />
+  );
+}
