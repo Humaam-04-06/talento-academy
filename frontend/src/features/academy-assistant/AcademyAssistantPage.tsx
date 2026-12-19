@@ -1,11 +1,14 @@
-import { PlaceholderPage } from '@/pages/PlaceholderPage';
+import { AiWorkspace } from '@/components/ui/AiWorkspace';
 
 export function AcademyAssistantPage() {
   return (
-    <PlaceholderPage
+    <AiWorkspace
       eyebrow="AI feature"
       title="Academy Assistant"
-      description="Grounded academy answers will be connected after the assistant API is available."
+      description="Ask a question about Talento Academy. Answers appear only when the assistant service is available."
+      endpoint="/api/ai/academy-assistant"
+      promptLabel="What would you like to know?"
+      placeholder="How does student registration work at Talento Academy?"
     />
   );
 }

@@ -4,11 +4,15 @@ import type { ButtonProps } from '@/types/ui';
 
 const variantClasses = {
   primary:
-    'bg-lime text-matte hover:bg-[#d6ff3d] disabled:bg-lime/40 disabled:text-matte/70',
+    'bg-lime text-matte hover:bg-[#d6ff3d] hover:scale-[1.015] disabled:bg-lime/40 disabled:text-matte/70 disabled:hover:scale-100',
   secondary:
     'bg-charcoal text-warm border border-line hover:border-mint/50 disabled:opacity-50',
   outline:
     'bg-transparent text-warm border border-line hover:border-lime hover:text-lime disabled:opacity-50',
+  ghost:
+    'bg-transparent text-warm hover:text-lime disabled:opacity-50',
+  light:
+    'bg-matte text-warm hover:bg-olive disabled:opacity-50',
   icon: 'bg-charcoal text-warm border border-line hover:border-lime hover:text-lime disabled:opacity-50',
 };
 

@@ -5,17 +5,20 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Container } from '@/components/ui/Container';
+import { FormError } from '@/components/ui/FormError';
 import { Input } from '@/components/ui/Input';
-import { SectionHeading } from '@/components/ui/SectionHeading';
+import { PageHero } from '@/components/ui/PageHero';
 import { Select } from '@/components/ui/Select';
 import { SuccessState } from '@/components/ui/SuccessState';
 import { Textarea } from '@/components/ui/Textarea';
+import { ApiError, apiRequest } from '@/services/api';
 
 const inquirySchema = z.object({
-  name: z.string().min(2, 'Enter your full name'),
-  email: z.string().email('Enter a valid email'),
+  studentName: z.string().min(2, 'Enter your full name'),
+  studentEmail: z.string().email('Enter a valid email'),
+  studentPhone: z.string().optional(),
   interest: z.string().min(1, 'Choose an interest'),
-  goal: z.string().min(10, 'Share a short learning goal'),
+  learningGoal: z.string().min(10, 'Share a short learning goal'),
   consent: z.boolean().refine((value) => value, 'Consent is required'),
 });
 
@@ -23,6 +26,7 @@ type InquiryValues = z.infer<typeof inquirySchema>;
 
 export function InquiryPage() {
   const [submitted, setSubmitted] = useState(false);
+  const [formError, setFormError] = useState<string>();
   const {
     register,
     handleSubmit,
@@ -30,60 +34,84 @@ export function InquiryPage() {
   } = useForm<InquiryValues>({
     resolver: zodResolver(inquirySchema),
     defaultValues: {
-      name: '',
-      email: '',
+      studentName: '',
+      studentEmail: '',
+      studentPhone: '',
       interest: '',
-      goal: '',
+      learningGoal: '',
       consent: false,
     },
   });
 
+  const onSubmit = handleSubmit(async (values) => {
+    setFormError(undefined);
+    try {
+      await apiRequest('/api/inquiries', {
+        method: 'POST',
+        body: JSON.stringify({
+          studentName: values.studentName,
+          studentEmail: values.studentEmail,
+          studentPhone: values.studentPhone || undefined,
+          learningGoal: values.learningGoal,
+          consent: values.consent,
+        }),
+      });
+      setSubmitted(true);
+    } catch (error) {
+      setFormError(
+        error instanceof ApiError
+          ? error.message
+          : 'The inquiry service is not available yet. Your message was not sent.'
+      );
+    }
+  });
+
   return (
-    <Container className="max-w-2xl py-16 md:py-24">
-      <SectionHeading
+    <div>
+      <PageHero
         eyebrow="Admissions"
         title="Send an inquiry"
-        description="This form validates locally and will submit to the inquiry API later."
+        description="Share a learning goal with Talento Academy. The form submits to the inquiry service and will report clearly if that service is unavailable."
       />
-      {submitted ? (
-        <SuccessState
-          title="Inquiry form is valid"
-          description="No request was sent. Backend submission will be connected in a later task."
-        />
-      ) : (
-        <form
-          className="grid gap-5"
-          onSubmit={handleSubmit(() => setSubmitted(true))}
-          noValidate
-        >
-          <Input label="Full name" error={errors.name?.message} {...register('name')} />
-          <Input
-            label="Email"
-            type="email"
-            error={errors.email?.message}
-            {...register('email')}
+      <Container className="max-w-2xl py-12 md:py-16">
+        {submitted ? (
+          <SuccessState
+            title="Inquiry received"
+            description="The academy server accepted your inquiry."
           />
-          <Select
-            label="Interest"
-            error={errors.interest?.message}
-            options={[
-              { label: 'Select an option', value: '' },
-              { label: 'Course', value: 'course' },
-              { label: 'Workshop', value: 'workshop' },
-            ]}
-            {...register('interest')}
-          />
-          <Textarea label="Learning goal" error={errors.goal?.message} {...register('goal')} />
-          <Checkbox
-            label="I consent to being contacted about this inquiry."
-            error={errors.consent?.message}
-            {...register('consent')}
-          />
-          <Button type="submit" loading={isSubmitting}>
-            Submit inquiry
-          </Button>
-        </form>
-      )}
-    </Container>
+        ) : (
+          <form className="grid gap-5 rounded-[28px] border border-line bg-charcoal p-6" onSubmit={onSubmit} noValidate>
+            <Input label="Full name" error={errors.studentName?.message} {...register('studentName')} />
+            <Input
+              label="Email"
+              type="email"
+              error={errors.studentEmail?.message}
+              {...register('studentEmail')}
+            />
+            <Input label="Phone number" error={errors.studentPhone?.message} {...register('studentPhone')} />
+            <Select
+              label="Interest"
+              error={errors.interest?.message}
+              options={[
+                { label: 'Select an option', value: '' },
+                { label: 'Course', value: 'course' },
+                { label: 'Workshop', value: 'workshop' },
+              ]}
+              {...register('interest')}
+            />
+            <Textarea label="Learning goal" error={errors.learningGoal?.message} {...register('learningGoal')} />
+            <Checkbox
+              label="I consent to being contacted about this inquiry."
+              error={errors.consent?.message}
+              {...register('consent')}
+            />
+            <FormError message={formError} />
+            <Button type="submit" loading={isSubmitting}>
+              Submit inquiry
+            </Button>
+          </form>
+        )}
+      </Container>
+    </div>
   );
 }
