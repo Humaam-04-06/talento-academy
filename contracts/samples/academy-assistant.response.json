@@ -1,0 +1,30 @@
+{
+  "success": true,
+  "data": {
+    "conversationId": "asst_01",
+    "answer": "Talento Academy publishes beginner-friendly technology courses. Open the courses page for the current catalogue.",
+    "language": "en",
+    "grounded": true,
+    "confidence": "high",
+    "escalate": false,
+    "sources": [
+      {
+        "sourceId": "faq-catalogue",
+        "title": "Course catalogue FAQ",
+        "sourceType": "faq",
+        "excerpt": "Approved excerpt from academy knowledge",
+        "url": "/courses"
+      }
+    ],
+    "suggestedActions": [
+      {
+        "label": "Browse courses",
+        "path": "/courses"
+      },
+      {
+        "label": "Submit an inquiry",
+        "path": "/inquiry"
+      }
+    ]
+  }
+}
