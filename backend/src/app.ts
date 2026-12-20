@@ -1,6 +1,8 @@
 import cors from 'cors';
 import express, { Request, Response } from 'express';
+import admissionsRoutes from './modules/admissions/admission.routes';
 import authRoutes from './modules/auth/auth.routes';
+import coursesRoutes from './modules/courses/courses.routes';
 import inquiriesRoutes from './modules/inquiries/inquiries.routes';
 
 const app = express();
@@ -17,6 +19,8 @@ app.get('/health', (_req: Request, res: Response) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/admissions', admissionsRoutes);
+app.use('/api/courses', coursesRoutes);
 app.use('/api/inquiries', inquiriesRoutes);
 
 export default app;

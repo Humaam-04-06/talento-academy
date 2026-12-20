@@ -1,0 +1,74 @@
+Health Check
+https://api.minhafragrances.pk/health
+
+Student Register
+POST https://api.minhafragrances.pk/api/auth/register
+
+Login (Student / Teacher / Admin)
+POST https://api.minhafragrances.pk/api/auth/login
+
+Admin Invite Teacher
+POST https://api.minhafragrances.pk/api/auth/teachers/invite
+
+Teacher Accept Invite
+POST https://api.minhafragrances.pk/api/auth/teachers/accept-invite
+
+Submit Student Admission
+POST https://api.minhafragrances.pk/api/admissions
+
+List Admission Applications (Admin)
+GET https://api.minhafragrances.pk/api/admissions
+
+Get Single Admission Application (Admin)
+GET https://api.minhafragrances.pk/api/admissions/:id
+
+Update Admission Status (Admin)
+PATCH https://api.minhafragrances.pk/api/admissions/:id/status
+
+List Public Published Courses
+GET https://api.minhafragrances.pk/api/courses/public
+
+Get Public Course Curriculum
+GET https://api.minhafragrances.pk/api/courses/public/:courseId
+
+List All Courses (Admin)
+GET https://api.minhafragrances.pk/api/courses
+
+Create Course (Admin)
+POST https://api.minhafragrances.pk/api/courses
+
+Update Course (Admin)
+PATCH https://api.minhafragrances.pk/api/courses/:courseId
+
+Publish Course (Admin)
+PATCH https://api.minhafragrances.pk/api/courses/:courseId/publish
+
+Close Course Admissions (Admin)
+PATCH https://api.minhafragrances.pk/api/courses/:courseId/close
+
+Archive Course (Admin)
+PATCH https://api.minhafragrances.pk/api/courses/:courseId/archive
+
+Create Course Module (Admin)
+POST https://api.minhafragrances.pk/api/courses/:courseId/modules
+
+Update Course Module (Admin)
+PATCH https://api.minhafragrances.pk/api/courses/modules/:moduleId
+
+Create Lesson (Admin)
+POST https://api.minhafragrances.pk/api/courses/modules/:moduleId/lessons
+
+Update Lesson (Admin)
+PATCH https://api.minhafragrances.pk/api/courses/lessons/:lessonId
+
+Create Learning Material (Admin)
+POST https://api.minhafragrances.pk/api/courses/lessons/:lessonId/materials
+
+Update Learning Material (Admin)
+PATCH https://api.minhafragrances.pk/api/courses/materials/:materialId
+
+Submit Inquiry
+POST https://api.minhafragrances.pk/api/inquiries
+
+List Inquiries
+GET https://api.minhafragrances.pk/api/inquiries

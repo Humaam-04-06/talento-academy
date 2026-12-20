@@ -1,2 +1,211 @@
-// Placeholder — Moiz Ahmed, 20 Dec 2026
-export {};
+import mongoose from 'mongoose';
+import { Course, CourseLevel, CourseStatus } from '../../models/Course.model';
+import { CourseModule } from '../../models/CourseModule.model';
+import { LearningMaterial, MaterialType } from '../../models/LearningMaterial.model';
+import { Lesson } from '../../models/Lesson.model';
+import { AppError } from '../../utils/apiResponse';
+
+function ensureValidObjectId(id: string, label: string): void {
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new AppError(`Invalid ${label} ID`, 400, 'VALIDATION_ERROR');
+  }
+}
+
+export async function listPublicCourses() {
+  return Course.find({
+    isPublished: true,
+    admissionOpen: true,
+    status: 'PUBLISHED',
+  }).sort({ createdAt: -1 });
+}
+
+export async function getPublicCourseCurriculum(courseId: string) {
+  ensureValidObjectId(courseId, 'course');
+  const course = await Course.findOne({
+    _id: courseId,
+    isPublished: true,
+    admissionOpen: true,
+    status: 'PUBLISHED',
+  });
+  if (!course) {
+    throw new AppError('Published course not found', 404, 'COURSE_NOT_FOUND');
+  }
+
+  const modules = await CourseModule.find({ course: course._id }).sort({ sortOrder: 1 });
+  const lessons = await Lesson.find({ course: course._id }).sort({ sortOrder: 1 });
+  const materials = await LearningMaterial.find({ course: course._id }).sort({ createdAt: 1 });
+
+  return { course, modules, lessons, materials };
+}
+
+export async function listAllCourses() {
+  return Course.find().sort({ createdAt: -1 });
+}
+
+export async function createCourse(input: {
+  title: string;
+  slug?: string;
+  description: string;
+  category: string;
+  level?: CourseLevel;
+  duration: string;
+  thumbnail?: string;
+  outcomes?: string[];
+  prerequisites?: string[];
+  isPublished?: boolean;
+  admissionOpen?: boolean;
+  status?: CourseStatus;
+}) {
+  return Course.create({
+    title: input.title.trim(),
+    slug: input.slug?.trim().toLowerCase() || undefined,
+    description: input.description.trim(),
+    category: input.category.trim(),
+    level: input.level ?? 'beginner',
+    duration: input.duration.trim(),
+    thumbnail: input.thumbnail?.trim() ?? '',
+    outcomes: input.outcomes ?? [],
+    prerequisites: input.prerequisites ?? [],
+    isPublished: input.isPublished ?? false,
+    admissionOpen: input.admissionOpen ?? false,
+    status: input.status ?? 'DRAFT',
+  });
+}
+
+export async function updateCourse(courseId: string, updates: Record<string, unknown>) {
+  ensureValidObjectId(courseId, 'course');
+  const course = await Course.findByIdAndUpdate(courseId, { $set: updates }, { new: true, runValidators: true });
+  if (!course) {
+    throw new AppError('Course not found', 404, 'COURSE_NOT_FOUND');
+  }
+  return course;
+}
+
+export async function publishCourse(courseId: string, admissionOpen = true) {
+  return updateCourse(courseId, {
+    status: 'PUBLISHED',
+    isPublished: true,
+    admissionOpen,
+  });
+}
+
+export async function closeCourse(courseId: string) {
+  return updateCourse(courseId, {
+    status: 'CLOSED',
+    admissionOpen: false,
+  });
+}
+
+export async function archiveCourse(courseId: string) {
+  return updateCourse(courseId, {
+    status: 'ARCHIVED',
+    isPublished: false,
+    admissionOpen: false,
+  });
+}
+
+export async function createCourseModule(
+  courseId: string,
+  input: { title: string; description?: string; sortOrder?: number; isPublished?: boolean }
+) {
+  ensureValidObjectId(courseId, 'course');
+  const course = await Course.findById(courseId);
+  if (!course) {
+    throw new AppError('Course not found', 404, 'COURSE_NOT_FOUND');
+  }
+
+  return CourseModule.create({
+    course: course._id,
+    title: input.title.trim(),
+    description: input.description?.trim() ?? '',
+    sortOrder: typeof input.sortOrder === 'number' ? input.sortOrder : 0,
+    isPublished: input.isPublished ?? false,
+  });
+}
+
+export async function updateCourseModule(moduleId: string, updates: Record<string, unknown>) {
+  ensureValidObjectId(moduleId, 'module');
+  const mod = await CourseModule.findByIdAndUpdate(
+    moduleId,
+    { $set: updates },
+    { new: true, runValidators: true }
+  );
+  if (!mod) {
+    throw new AppError('Course module not found', 404, 'MODULE_NOT_FOUND');
+  }
+  return mod;
+}
+
+export async function createLesson(
+  moduleId: string,
+  input: {
+    title: string;
+    content?: string;
+    durationMinutes?: number;
+    sortOrder?: number;
+    isPublished?: boolean;
+  }
+) {
+  ensureValidObjectId(moduleId, 'module');
+  const mod = await CourseModule.findById(moduleId);
+  if (!mod) {
+    throw new AppError('Course module not found', 404, 'MODULE_NOT_FOUND');
+  }
+
+  return Lesson.create({
+    course: mod.course,
+    module: mod._id,
+    title: input.title.trim(),
+    content: input.content?.trim() ?? '',
+    durationMinutes: typeof input.durationMinutes === 'number' ? input.durationMinutes : 0,
+    sortOrder: typeof input.sortOrder === 'number' ? input.sortOrder : 0,
+    isPublished: input.isPublished ?? false,
+  });
+}
+
+export async function updateLesson(lessonId: string, updates: Record<string, unknown>) {
+  ensureValidObjectId(lessonId, 'lesson');
+  const lesson = await Lesson.findByIdAndUpdate(
+    lessonId,
+    { $set: updates },
+    { new: true, runValidators: true }
+  );
+  if (!lesson) {
+    throw new AppError('Lesson not found', 404, 'LESSON_NOT_FOUND');
+  }
+  return lesson;
+}
+
+export async function createLearningMaterial(
+  lessonId: string,
+  input: { title: string; type: MaterialType; url: string; fileKey?: string }
+) {
+  ensureValidObjectId(lessonId, 'lesson');
+  const lesson = await Lesson.findById(lessonId);
+  if (!lesson) {
+    throw new AppError('Lesson not found', 404, 'LESSON_NOT_FOUND');
+  }
+
+  return LearningMaterial.create({
+    course: lesson.course,
+    module: lesson.module,
+    lesson: lesson._id,
+    title: input.title.trim(),
+    type: input.type,
+    url: input.url.trim(),
+    fileKey: input.fileKey?.trim() || undefined,
+  });
+}
+
+export async function updateLearningMaterial(materialId: string, updates: Record<string, unknown>) {
+  ensureValidObjectId(materialId, 'material');
+  const material = await LearningMaterial.findByIdAndUpdate(
+    materialId,
+    { $set: updates },
+    { new: true, runValidators: true }
+  );
+  if (!material) {
+    throw new AppError('Learning material not found', 404, 'MATERIAL_NOT_FOUND');
+  }
+  return material;
+}
