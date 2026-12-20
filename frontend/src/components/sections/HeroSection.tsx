@@ -31,17 +31,17 @@ export function HeroSection() {
           </motion.p>
           <motion.div variants={fadeUp} transition={transitionSlow} className="mt-8 flex flex-col gap-3 md:flex-row">
             <Link
-              to="/courses"
+              to="/register"
               className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-lime px-6 font-semibold text-matte transition hover:bg-[#d6ff3d]"
             >
-              Explore Learning Programs
+              Register
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
             <Link
-              to="/register"
+              to="/courses"
               className="inline-flex h-12 items-center justify-center rounded-full border border-line px-6 font-semibold text-warm transition hover:border-lime hover:text-lime"
             >
-              Join Talento Academy
+              Explore Courses
             </Link>
           </motion.div>
         </motion.div>

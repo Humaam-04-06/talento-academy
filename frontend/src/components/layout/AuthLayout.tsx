@@ -16,7 +16,7 @@ export function AuthLayout() {
             A focused place to learn technology with intent.
           </h1>
           <p className="mt-5 text-lg text-muted">
-            Sign in to continue your learning path, or create an account to join the academy.
+            Sign in with your academy account, or register to start a student admission application.
           </p>
           <div className="mt-10 grid gap-4">
             {['Practical technology learning', 'Structured next steps', 'AI-assisted guidance'].map(

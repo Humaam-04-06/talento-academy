@@ -8,6 +8,7 @@ import { Logo } from '@/components/ui/Logo';
 import { aiLinks, primaryLinks } from '@/data/navigation';
 import { useAuth } from '@/features/authentication/AuthProvider';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { dashboardPathForRole, profilePathForRole, settingsPathForRole } from '@/types/auth';
 import { cn } from '@/utils/cn';
 
 interface MobileNavigationProps {
@@ -18,7 +19,7 @@ interface MobileNavigationProps {
 export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
   const reduced = usePrefersReducedMotion();
   const location = useLocation();
-  const { isAuthenticated, logout } = useAuth();
+  const { isAuthenticated, user, logout } = useAuth();
   const previousPath = useRef(location.pathname);
 
   useEffect(() => {
@@ -115,26 +116,51 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
               ))}
             </div>
             <div className="mt-auto grid gap-3 pt-8">
-              {isAuthenticated ? (
-                <Button variant="outline" onClick={logout}>
-                  Log out
-                </Button>
+              {isAuthenticated && user ? (
+                <>
+                  <NavLink
+                    to={dashboardPathForRole(user.role)}
+                    onClick={onClose}
+                    className="inline-flex h-12 items-center justify-center rounded-full bg-lime font-semibold text-matte"
+                  >
+                    My Dashboard
+                  </NavLink>
+                  <NavLink
+                    to={profilePathForRole(user.role)}
+                    onClick={onClose}
+                    className="inline-flex h-12 items-center justify-center rounded-full border border-line font-semibold text-warm"
+                  >
+                    My Profile
+                  </NavLink>
+                  <NavLink
+                    to={settingsPathForRole(user.role)}
+                    onClick={onClose}
+                    className="inline-flex h-12 items-center justify-center rounded-full border border-line font-semibold text-warm"
+                  >
+                    Account Settings
+                  </NavLink>
+                  <Button variant="outline" onClick={logout}>
+                    Logout
+                  </Button>
+                </>
               ) : (
-                <NavLink
-                  to="/login"
-                  onClick={onClose}
-                  className="inline-flex h-12 items-center justify-center rounded-full border border-line font-semibold text-warm"
-                >
-                  Login
-                </NavLink>
+                <>
+                  <NavLink
+                    to="/login"
+                    onClick={onClose}
+                    className="inline-flex h-12 items-center justify-center rounded-full border border-line font-semibold text-warm"
+                  >
+                    Login
+                  </NavLink>
+                  <NavLink
+                    to="/register"
+                    onClick={onClose}
+                    className="inline-flex h-12 items-center justify-center rounded-full bg-lime font-semibold text-matte"
+                  >
+                    Register
+                  </NavLink>
+                </>
               )}
-              <NavLink
-                to="/register"
-                onClick={onClose}
-                className="inline-flex h-12 items-center justify-center rounded-full bg-lime font-semibold text-matte"
-              >
-                Join Academy
-              </NavLink>
             </div>
           </motion.nav>
         </motion.div>

@@ -4,6 +4,7 @@ export const primaryLinks = [
   { to: '/courses', label: 'Courses' },
   { to: '/workshops', label: 'Workshops' },
   { to: '/mentors', label: 'Mentors' },
+  { to: '/contact', label: 'Contact' },
 ];
 
 export const aiLinks = [

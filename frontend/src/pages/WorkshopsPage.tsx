@@ -17,7 +17,7 @@ export function WorkshopsPage() {
       <PageHero
         eyebrow="Workshops"
         title="Learning experiences"
-        description="Published workshops will include topic, format, and schedule details."
+        description="Published workshops include topic, format, and schedule details when the academy has released them."
       />
       <Container className="py-12 md:py-16">
         {workshopsQuery.isLoading ? (

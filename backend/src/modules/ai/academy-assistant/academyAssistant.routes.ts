@@ -1,2 +1,8 @@
-// Placeholder — Muhammad Khalid, 20 Dec 2026
-export {};
+import { Router } from 'express';
+import { postAcademyAssistant } from './academyAssistant.controller';
+
+const router = Router();
+
+router.post('/', postAcademyAssistant);
+
+export default router;

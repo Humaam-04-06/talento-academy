@@ -36,7 +36,7 @@ export function LoginForm() {
     setFormError(undefined);
     try {
       await login({ email: values.email, password: values.password }, values.remember);
-      navigate('/');
+      navigate('/dashboard');
     } catch (error) {
       setFormError(error instanceof ApiError ? error.message : 'Unable to sign in right now.');
     }
@@ -63,8 +63,8 @@ export function LoginForm() {
       </Button>
       <p className="text-sm text-muted">
         New to Talento Academy?{' '}
-        <Link to="/signup" className="font-semibold text-lime hover:text-mint">
-          Create an account
+        <Link to="/register" className="font-semibold text-lime hover:text-mint">
+          Register
         </Link>
       </p>
     </form>

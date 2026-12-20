@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { FormError } from '@/components/ui/FormError';
 import { PageHero } from '@/components/ui/PageHero';
 import { Textarea } from '@/components/ui/Textarea';
-import { ApiError, apiRequest } from '@/services/api';
+import { useAuth } from '@/features/authentication/AuthProvider';
+import { ApiError, apiRequest, authHeaders } from '@/services/api';
 
 interface AiWorkspaceProps {
   eyebrow: string;
@@ -13,6 +15,7 @@ interface AiWorkspaceProps {
   endpoint: string;
   promptLabel: string;
   placeholder: string;
+  requiresAuth?: boolean;
 }
 
 export function AiWorkspace({
@@ -22,13 +25,20 @@ export function AiWorkspace({
   endpoint,
   promptLabel,
   placeholder,
+  requiresAuth = false,
 }: AiWorkspaceProps) {
+  const { token, isAuthenticated } = useAuth();
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
   const [reply, setReply] = useState<string>();
 
   const onSubmit = async () => {
+    if (requiresAuth && !isAuthenticated) {
+      setError('Sign in to use this AI feature.');
+      return;
+    }
+
     if (message.trim().length < 8) {
       setError('Enter a more specific question or goal.');
       return;
@@ -41,10 +51,12 @@ export function AiWorkspace({
     try {
       const data = await apiRequest<Record<string, unknown>>(endpoint, {
         method: 'POST',
+        headers: authHeaders(token),
         body: JSON.stringify({ message }),
       });
       const nextReply =
         (typeof data.reply === 'string' && data.reply) ||
+        (typeof data.answer === 'string' && data.answer) ||
         (typeof data.message === 'string' && data.message) ||
         JSON.stringify(data, null, 2);
       setReply(nextReply);
@@ -70,6 +82,14 @@ export function AiWorkspace({
             void onSubmit();
           }}
         >
+          {requiresAuth && !isAuthenticated ? (
+            <p className="mb-4 text-sm text-muted">
+              Public pages can explain this feature. Personalized use requires login.{' '}
+              <Link to="/login" className="text-lime">
+                Login
+              </Link>
+            </p>
+          ) : null}
           <Textarea
             label={promptLabel}
             value={message}

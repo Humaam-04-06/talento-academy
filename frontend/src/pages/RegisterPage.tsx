@@ -1,17 +1,17 @@
 import { Container } from '@/components/ui/Container';
 import { PageHero } from '@/components/ui/PageHero';
-import { RegistrationWizard } from '@/features/student-registration/RegistrationWizard';
+import { AdmissionWizard } from '@/features/admissions/AdmissionWizard';
 
 export function RegisterPage() {
   return (
     <div>
       <PageHero
-        eyebrow="Student onboarding"
-        title="Enter Talento Academy"
-        description="A short registration journey for students. Account creation uses the academy authentication service. Learning preferences stay in this onboarding flow."
+        eyebrow="Student admission"
+        title="Apply to Talento Academy"
+        description="Complete the admission application. Creating an account does not approve admission or enroll you in a course."
       />
       <Container className="max-w-4xl py-12 md:py-16">
-        <RegistrationWizard />
+        <AdmissionWizard />
       </Container>
     </div>
   );

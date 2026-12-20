@@ -2,6 +2,7 @@ import { Menu, X } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { MobileNavigation } from '@/components/layout/MobileNavigation';
+import { ProfileDropdown } from '@/components/layout/ProfileDropdown';
 import { AiNavDropdown } from '@/components/navigation/AiNavDropdown';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
@@ -15,7 +16,7 @@ export function Header() {
   const scrolled = useScrollHeader();
   const [open, setOpen] = useState(false);
   const closeMenu = useCallback(() => setOpen(false), []);
-  const { isAuthenticated, user, logout } = useAuth();
+  const { isAuthenticated } = useAuth();
 
   return (
     <header
@@ -60,23 +61,27 @@ export function Header() {
 
         <div className="flex items-center gap-3">
           {isAuthenticated ? (
-            <div className="hidden items-center gap-3 lg:flex">
-              <span className="text-sm text-muted">{user?.name}</span>
-              <Button variant="outline" size="sm" onClick={logout}>
-                Log out
-              </Button>
+            <div className="hidden lg:block">
+              <ProfileDropdown />
             </div>
           ) : (
-            <Link to="/login" className="hidden text-sm font-semibold text-warm hover:text-lime lg:inline">
-              Login
-            </Link>
+            <>
+              <Link to="/login" className="hidden text-sm font-semibold text-warm hover:text-lime lg:inline">
+                Login
+              </Link>
+              <Link
+                to="/register"
+                className="hidden h-11 items-center rounded-full bg-lime px-5 text-sm font-semibold text-matte transition hover:bg-[#d6ff3d] lg:inline-flex"
+              >
+                Register
+              </Link>
+            </>
           )}
-          <Link
-            to="/register"
-            className="hidden h-11 items-center rounded-full bg-lime px-5 text-sm font-semibold text-matte transition hover:bg-[#d6ff3d] lg:inline-flex"
-          >
-            Join Academy
-          </Link>
+          {isAuthenticated ? (
+            <div className="lg:hidden">
+              <ProfileDropdown />
+            </div>
+          ) : null}
           <Button
             variant="icon"
             className="lg:hidden"
