@@ -1,7 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { demoCourses, demoMentors, demoWorkshops } from '@/data/demoContent';
 import { fetchCourse, fetchCourses, fetchMentors, fetchWorkshops } from '@/services/catalogueApi';
-import type { Course } from '@/types/catalogue';
 
 export function useCourses() {
   return useQuery({
@@ -14,7 +12,7 @@ export function useCourse(id?: string) {
   return useQuery({
     queryKey: ['course', id],
     queryFn: () => fetchCourse(id ?? ''),
-    enabled: Boolean(id) && !id?.startsWith('demo-'),
+    enabled: Boolean(id),
   });
 }
 
@@ -31,9 +29,3 @@ export function useMentors() {
     queryFn: fetchMentors,
   });
 }
-
-export function getDemoCourse(id?: string): Course | undefined {
-  return demoCourses.find((course) => course.id === id);
-}
-
-export { demoCourses, demoMentors, demoWorkshops };

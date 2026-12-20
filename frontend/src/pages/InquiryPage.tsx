@@ -8,17 +8,15 @@ import { Container } from '@/components/ui/Container';
 import { FormError } from '@/components/ui/FormError';
 import { Input } from '@/components/ui/Input';
 import { PageHero } from '@/components/ui/PageHero';
-import { Select } from '@/components/ui/Select';
 import { SuccessState } from '@/components/ui/SuccessState';
 import { Textarea } from '@/components/ui/Textarea';
 import { ApiError, apiRequest } from '@/services/api';
 
 const inquirySchema = z.object({
-  studentName: z.string().min(2, 'Enter your full name'),
-  studentEmail: z.string().email('Enter a valid email'),
-  studentPhone: z.string().optional(),
-  interest: z.string().min(1, 'Choose an interest'),
-  learningGoal: z.string().min(10, 'Share a short learning goal'),
+  name: z.string().min(2, 'Enter your full name'),
+  email: z.string().email('Enter a valid email'),
+  subject: z.string().min(3, 'Enter a subject'),
+  message: z.string().min(10, 'Write a short message'),
   consent: z.boolean().refine((value) => value, 'Consent is required'),
 });
 
@@ -34,11 +32,10 @@ export function InquiryPage() {
   } = useForm<InquiryValues>({
     resolver: zodResolver(inquirySchema),
     defaultValues: {
-      studentName: '',
-      studentEmail: '',
-      studentPhone: '',
-      interest: '',
-      learningGoal: '',
+      name: '',
+      email: '',
+      subject: '',
+      message: '',
       consent: false,
     },
   });
@@ -49,10 +46,9 @@ export function InquiryPage() {
       await apiRequest('/api/inquiries', {
         method: 'POST',
         body: JSON.stringify({
-          studentName: values.studentName,
-          studentEmail: values.studentEmail,
-          studentPhone: values.studentPhone || undefined,
-          learningGoal: values.learningGoal,
+          studentName: values.name,
+          studentEmail: values.email,
+          learningGoal: `Subject: ${values.subject}\n\n${values.message}`,
           consent: values.consent,
         }),
       });
@@ -71,7 +67,7 @@ export function InquiryPage() {
       <PageHero
         eyebrow="Contact"
         title="Contact Talento Academy"
-        description="Send a message with your name, email, and learning goal. The form uses the academy inquiry service and will report clearly if that service is unavailable."
+        description="Send a message with your name, email, subject, and message. The form uses the academy inquiry service and will report clearly if that service is unavailable."
       />
       <Container className="max-w-2xl py-12 md:py-16">
         {submitted ? (
@@ -81,25 +77,10 @@ export function InquiryPage() {
           />
         ) : (
           <form className="grid gap-5 rounded-[28px] border border-line bg-charcoal p-6" onSubmit={onSubmit} noValidate>
-            <Input label="Full name" error={errors.studentName?.message} {...register('studentName')} />
-            <Input
-              label="Email"
-              type="email"
-              error={errors.studentEmail?.message}
-              {...register('studentEmail')}
-            />
-            <Input label="Phone number" error={errors.studentPhone?.message} {...register('studentPhone')} />
-            <Select
-              label="Interest"
-              error={errors.interest?.message}
-              options={[
-                { label: 'Select an option', value: '' },
-                { label: 'Course', value: 'course' },
-                { label: 'Workshop', value: 'workshop' },
-              ]}
-              {...register('interest')}
-            />
-            <Textarea label="Learning goal" error={errors.learningGoal?.message} {...register('learningGoal')} />
+            <Input label="Full name" error={errors.name?.message} {...register('name')} />
+            <Input label="Email" type="email" error={errors.email?.message} {...register('email')} />
+            <Input label="Subject" error={errors.subject?.message} {...register('subject')} />
+            <Textarea label="Message" error={errors.message?.message} {...register('message')} />
             <Checkbox
               label="I consent to being contacted about this inquiry."
               error={errors.consent?.message}

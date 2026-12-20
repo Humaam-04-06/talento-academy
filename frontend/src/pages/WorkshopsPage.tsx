@@ -5,7 +5,6 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHero } from '@/components/ui/PageHero';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { WorkshopCard } from '@/components/ui/WorkshopCard';
-import { DEMO_NOTICE, demoWorkshops } from '@/data/demoContent';
 import { useWorkshops } from '@/hooks/useCatalogue';
 
 export function WorkshopsPage() {
@@ -27,39 +26,31 @@ export function WorkshopsPage() {
           </div>
         ) : null}
         {workshopsQuery.isError ? (
-          <div className="mb-8">
-            <ErrorState
-              title="Workshop catalogue unavailable"
-              description="Published workshops could not be loaded from the academy server."
-              onRetry={() => workshopsQuery.refetch()}
-            />
-          </div>
+          <ErrorState
+            title="Workshop catalogue unavailable"
+            description="Published workshops could not be loaded from the academy server."
+            onRetry={() => {
+              void workshopsQuery.refetch();
+            }}
+          />
         ) : null}
-        {!workshopsQuery.isLoading && published.length > 0 ? (
+        {!workshopsQuery.isLoading && !workshopsQuery.isError && published.length > 0 ? (
           <div className="grid gap-5 md:grid-cols-2">
             {published.map((workshop) => (
               <WorkshopCard key={workshop.id} workshop={workshop} />
             ))}
           </div>
         ) : null}
-        {!workshopsQuery.isLoading && published.length === 0 ? (
-          <div className="grid gap-6">
-            <EmptyState
-              title="No published workshops yet"
-              description="When workshops are published, they will be listed here."
-              action={
-                <Link to="/inquiry" className="text-sm font-semibold text-lime">
-                  Send an inquiry
-                </Link>
-              }
-            />
-            <p className="text-sm text-muted">{DEMO_NOTICE}</p>
-            <div className="grid gap-5 md:grid-cols-2">
-              {demoWorkshops.map((workshop) => (
-                <WorkshopCard key={workshop.id} workshop={workshop} />
-              ))}
-            </div>
-          </div>
+        {!workshopsQuery.isLoading && !workshopsQuery.isError && published.length === 0 ? (
+          <EmptyState
+            title="No published workshops yet"
+            description="When workshops are published, they will be listed here."
+            action={
+              <Link to="/inquiry" className="text-sm font-semibold text-lime">
+                Send an inquiry
+              </Link>
+            }
+          />
         ) : null}
       </Container>
     </div>

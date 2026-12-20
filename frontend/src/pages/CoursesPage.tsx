@@ -6,7 +6,6 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { Input } from '@/components/ui/Input';
 import { PageHero } from '@/components/ui/PageHero';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { DEMO_NOTICE, demoCourses } from '@/data/demoContent';
 import { useCourses } from '@/hooks/useCatalogue';
 import { cn } from '@/utils/cn';
 
@@ -15,15 +14,13 @@ export function CoursesPage() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const published = coursesQuery.data ?? [];
-  const source = published.length > 0 ? published : demoCourses;
-  const usingDemo = published.length === 0;
 
   const categories = useMemo(
-    () => ['all', ...Array.from(new Set(source.map((course) => course.category)))],
-    [source]
+    () => ['all', ...Array.from(new Set(published.map((course) => course.category)))],
+    [published]
   );
 
-  const filtered = source.filter((course) => {
+  const filtered = published.filter((course) => {
     const matchesQuery = `${course.title} ${course.description}`.toLowerCase().includes(query.toLowerCase());
     const matchesCategory = category === 'all' || course.category === category;
     return matchesQuery && matchesCategory;
@@ -34,7 +31,7 @@ export function CoursesPage() {
       <PageHero
         eyebrow="Catalogue"
         title="Learning programs"
-        description="Browse published academy courses and whether admission is currently listed as open. Demo previews remain labeled and are not official offerings."
+        description="Browse published academy courses and whether admission is currently listed as open."
       />
       <Container className="py-12 md:py-16">
         <div className="mb-8 grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
@@ -70,27 +67,23 @@ export function CoursesPage() {
         ) : null}
 
         {coursesQuery.isError ? (
-          <div className="mb-8">
-            <ErrorState
-              title="Published courses could not be loaded"
-              description="The course API is unavailable right now. Demo previews below are not official offerings."
-              onRetry={() => coursesQuery.refetch()}
-            />
-          </div>
+          <ErrorState
+            title="Published courses could not be loaded"
+            description="The course catalogue API is unavailable right now. No unofficial listings are shown."
+            onRetry={() => {
+              void coursesQuery.refetch();
+            }}
+          />
         ) : null}
 
-        {!coursesQuery.isLoading && published.length === 0 && !coursesQuery.isError ? (
-          <div className="mb-8">
-            <EmptyState
-              title="No published courses yet"
-              description="Official course listings will appear here after Talento Academy publishes them."
-            />
-          </div>
+        {!coursesQuery.isLoading && !coursesQuery.isError && published.length === 0 ? (
+          <EmptyState
+            title="No published courses yet"
+            description="Official course listings will appear here after Talento Academy publishes them."
+          />
         ) : null}
 
-        {usingDemo ? <p className="mb-6 text-sm text-muted">{DEMO_NOTICE}</p> : null}
-
-        {!coursesQuery.isLoading && filtered.length > 0 ? (
+        {!coursesQuery.isLoading && !coursesQuery.isError && published.length > 0 && filtered.length > 0 ? (
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {filtered.map((course) => (
               <CourseCard key={course.id} course={course} />
@@ -98,11 +91,8 @@ export function CoursesPage() {
           </div>
         ) : null}
 
-        {!coursesQuery.isLoading && filtered.length === 0 ? (
-          <EmptyState
-            title="No matching courses"
-            description="Try a different search term or category."
-          />
+        {!coursesQuery.isLoading && !coursesQuery.isError && published.length > 0 && filtered.length === 0 ? (
+          <EmptyState title="No matching courses" description="Try a different search term or category." />
         ) : null}
       </Container>
     </div>

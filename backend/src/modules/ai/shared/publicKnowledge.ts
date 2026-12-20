@@ -42,13 +42,22 @@ export async function listPublishedOpenCourses(): Promise<PublicCourseRecord[]> 
     }));
 }
 
+const APPROVED_PUBLIC_FILTER = {
+  $or: [
+    { isApproved: true },
+    { approved: true },
+    { isPublished: true },
+    { status: { $in: ['APPROVED', 'PUBLISHED', 'approved', 'published'] } },
+  ],
+};
+
 export async function listPublicFaqs() {
-  const faqs = await FAQ.find().lean();
+  const faqs = await FAQ.collection.find(APPROVED_PUBLIC_FILTER).toArray();
   return faqs.map((faq) => ({
     id: String(faq._id),
-    question: faq.question,
-    answer: faq.answer,
-    category: faq.category,
+    question: String(faq.question ?? ''),
+    answer: String(faq.answer ?? ''),
+    category: String(faq.category ?? 'General'),
   }));
 }
 
@@ -63,11 +72,11 @@ export async function listPublicWorkshops() {
 }
 
 export async function listPublicMentors() {
-  const mentors = await Mentor.find().lean();
+  const mentors = await Mentor.collection.find(APPROVED_PUBLIC_FILTER).toArray();
   return mentors.map((mentor) => ({
     id: String(mentor._id),
-    name: mentor.name,
-    bio: mentor.bio,
-    expertise: mentor.expertise ?? [],
+    name: String(mentor.name ?? ''),
+    bio: String(mentor.bio ?? ''),
+    expertise: Array.isArray(mentor.expertise) ? mentor.expertise.map(String) : [],
   }));
 }

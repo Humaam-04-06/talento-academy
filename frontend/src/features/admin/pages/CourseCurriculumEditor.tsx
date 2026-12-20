@@ -21,6 +21,16 @@ function createId(prefix: string) {
   return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
+function moveItem<T>(items: T[], index: number, direction: -1 | 1): T[] {
+  const target = index + direction;
+  if (target < 0 || target >= items.length) {
+    return items;
+  }
+  const next = [...items];
+  [next[index], next[target]] = [next[target], next[index]];
+  return next;
+}
+
 function reindex(modules: CurriculumModule[]): CurriculumModule[] {
   return modules.map((module, moduleIndex) => ({
     ...module,
@@ -76,18 +86,8 @@ export function CourseCurriculumEditor() {
     },
   });
 
-  const updateModule = (moduleId: string, title: string) => {
-    setModules((current) => current.map((module) => (module.id === moduleId ? { ...module, title } : module)));
-  };
-
-  const moveModule = (index: number, direction: -1 | 1) => {
-    setModules((current) => {
-      const next = [...current];
-      const target = index + direction;
-      if (target < 0 || target >= next.length) return current;
-      [next[index], next[target]] = [next[target], next[index]];
-      return reindex(next);
-    });
+  const updateModules = (updater: (current: CurriculumModule[]) => CurriculumModule[]) => {
+    setModules((current) => reindex(updater(current)));
   };
 
   return (
@@ -148,81 +148,202 @@ export function CourseCurriculumEditor() {
                   <Input
                     label={`Module ${module.order}`}
                     value={module.title}
-                    onChange={(event) => updateModule(module.id, event.target.value)}
+                    onChange={(event) =>
+                      updateModules((current) =>
+                        current.map((item) => (item.id === module.id ? { ...item, title: event.target.value } : item))
+                      )
+                    }
                   />
                   <div className="flex flex-wrap items-end gap-2">
-                    <Button variant="outline" size="sm" onClick={() => moveModule(moduleIndex, -1)}>
+                    <Button variant="outline" size="sm" onClick={() => updateModules((current) => moveItem(current, moduleIndex, -1))}>
                       Up
                     </Button>
-                    <Button variant="outline" size="sm" onClick={() => moveModule(moduleIndex, 1)}>
+                    <Button variant="outline" size="sm" onClick={() => updateModules((current) => moveItem(current, moduleIndex, 1))}>
                       Down
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => setModules((current) => reindex(current.filter((item) => item.id !== module.id)))}
+                      onClick={() => updateModules((current) => current.filter((item) => item.id !== module.id))}
                     >
                       Delete
                     </Button>
                   </div>
                 </div>
                 <div className="mt-4 grid gap-3">
-                  {module.topics.map((topic) => (
+                  {module.topics.map((topic, topicIndex) => (
                     <div key={topic.id} className="rounded-2xl border border-line p-4">
-                      <Input
-                        label={`Topic ${topic.order}`}
-                        value={topic.title}
-                        onChange={(event) =>
-                          setModules((current) =>
-                            current.map((item) =>
-                              item.id === module.id
-                                ? {
-                                    ...item,
-                                    topics: item.topics.map((entry) =>
-                                      entry.id === topic.id ? { ...entry, title: event.target.value } : entry
-                                    ),
-                                  }
-                                : item
+                      <div className="grid gap-3 md:grid-cols-[1fr_auto]">
+                        <Input
+                          label={`Topic ${topic.order}`}
+                          value={topic.title}
+                          onChange={(event) =>
+                            updateModules((current) =>
+                              current.map((item) =>
+                                item.id === module.id
+                                  ? {
+                                      ...item,
+                                      topics: item.topics.map((entry) =>
+                                        entry.id === topic.id ? { ...entry, title: event.target.value } : entry
+                                      ),
+                                    }
+                                  : item
+                              )
                             )
-                          )
-                        }
-                      />
-                      <div className="mt-3 grid gap-2">
-                        {topic.lessons.map((lesson) => (
-                          <Input
-                            key={lesson.id}
-                            label={`Lesson ${lesson.order}`}
-                            value={lesson.title}
-                            onChange={(event) =>
-                              setModules((current) =>
+                          }
+                        />
+                        <div className="flex flex-wrap items-end gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              updateModules((current) =>
+                                current.map((item) =>
+                                  item.id === module.id ? { ...item, topics: moveItem(item.topics, topicIndex, -1) } : item
+                                )
+                              )
+                            }
+                          >
+                            Up
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              updateModules((current) =>
+                                current.map((item) =>
+                                  item.id === module.id ? { ...item, topics: moveItem(item.topics, topicIndex, 1) } : item
+                                )
+                              )
+                            }
+                          >
+                            Down
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              updateModules((current) =>
                                 current.map((item) =>
                                   item.id === module.id
-                                    ? {
-                                        ...item,
-                                        topics: item.topics.map((entry) =>
-                                          entry.id === topic.id
-                                            ? {
-                                                ...entry,
-                                                lessons: entry.lessons.map((lessonEntry) =>
-                                                  lessonEntry.id === lesson.id
-                                                    ? { ...lessonEntry, title: event.target.value }
-                                                    : lessonEntry
-                                                ),
-                                              }
-                                            : entry
-                                        ),
-                                      }
+                                    ? { ...item, topics: item.topics.filter((entry) => entry.id !== topic.id) }
                                     : item
                                 )
                               )
                             }
-                          />
+                          >
+                            Delete
+                          </Button>
+                        </div>
+                      </div>
+                      <div className="mt-3 grid gap-2">
+                        {topic.lessons.map((lesson, lessonIndex) => (
+                          <div key={lesson.id} className="grid gap-3 md:grid-cols-[1fr_auto]">
+                            <Input
+                              label={`Lesson ${lesson.order}`}
+                              value={lesson.title}
+                              onChange={(event) =>
+                                updateModules((current) =>
+                                  current.map((item) =>
+                                    item.id === module.id
+                                      ? {
+                                          ...item,
+                                          topics: item.topics.map((entry) =>
+                                            entry.id === topic.id
+                                              ? {
+                                                  ...entry,
+                                                  lessons: entry.lessons.map((lessonEntry) =>
+                                                    lessonEntry.id === lesson.id
+                                                      ? { ...lessonEntry, title: event.target.value }
+                                                      : lessonEntry
+                                                  ),
+                                                }
+                                              : entry
+                                          ),
+                                        }
+                                      : item
+                                  )
+                                )
+                              }
+                            />
+                            <div className="flex flex-wrap items-end gap-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                  updateModules((current) =>
+                                    current.map((item) =>
+                                      item.id === module.id
+                                        ? {
+                                            ...item,
+                                            topics: item.topics.map((entry) =>
+                                              entry.id === topic.id
+                                                ? { ...entry, lessons: moveItem(entry.lessons, lessonIndex, -1) }
+                                                : entry
+                                            ),
+                                          }
+                                        : item
+                                    )
+                                  )
+                                }
+                              >
+                                Up
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                  updateModules((current) =>
+                                    current.map((item) =>
+                                      item.id === module.id
+                                        ? {
+                                            ...item,
+                                            topics: item.topics.map((entry) =>
+                                              entry.id === topic.id
+                                                ? { ...entry, lessons: moveItem(entry.lessons, lessonIndex, 1) }
+                                                : entry
+                                            ),
+                                          }
+                                        : item
+                                    )
+                                  )
+                                }
+                              >
+                                Down
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                  updateModules((current) =>
+                                    current.map((item) =>
+                                      item.id === module.id
+                                        ? {
+                                            ...item,
+                                            topics: item.topics.map((entry) =>
+                                              entry.id === topic.id
+                                                ? {
+                                                    ...entry,
+                                                    lessons: entry.lessons.filter((lessonEntry) => lessonEntry.id !== lesson.id),
+                                                  }
+                                                : entry
+                                            ),
+                                          }
+                                        : item
+                                    )
+                                  )
+                                }
+                              >
+                                Delete
+                              </Button>
+                            </div>
+                          </div>
                         ))}
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() =>
-                            setModules((current) =>
+                            updateModules((current) =>
                               current.map((item) =>
                                 item.id === module.id
                                   ? {
@@ -253,7 +374,7 @@ export function CourseCurriculumEditor() {
                     variant="secondary"
                     size="sm"
                     onClick={() =>
-                      setModules((current) =>
+                      updateModules((current) =>
                         current.map((item) =>
                           item.id === module.id
                             ? {
@@ -276,19 +397,17 @@ export function CourseCurriculumEditor() {
             <Button
               variant="outline"
               onClick={() =>
-                setModules((current) =>
-                  reindex([...current, { id: createId('module'), title: 'New module', order: current.length + 1, topics: [] }])
-                )
+                updateModules((current) => [
+                  ...current,
+                  { id: createId('module'), title: 'New module', order: current.length + 1, topics: [] },
+                ])
               }
             >
               Add module
             </Button>
             <FormError message={formError} />
             {saveMessage ? <p className="text-sm text-mint">{saveMessage}</p> : null}
-            <Button
-              loading={saveMutation.isPending}
-              onClick={() => saveMutation.mutate({ courseId, modules: reindex(modules) })}
-            >
+            <Button loading={saveMutation.isPending} onClick={() => saveMutation.mutate({ courseId, modules: reindex(modules) })}>
               Save curriculum
             </Button>
           </div>

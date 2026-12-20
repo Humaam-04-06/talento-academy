@@ -17,8 +17,9 @@ This is the student-only personal assistant. It is separate from the public FAQ 
 - Resolve the current student from the Bearer token only.
 - Reject any client-supplied `studentId` or `userId`.
 - Retrieve only that student's authorized context plus approved academy knowledge.
+- Load enrollment, progress, assignment, quiz, and admission records only when they belong to the authenticated student id from the token.
 - Do not retrieve another student's records, private teacher data, or admin settings.
-- Until Moiz publishes enrollment, progress, assignment, and quiz collections, the assistant uses the authenticated student identity and published academy knowledge, and states that personal learning records are not available yet.
+- If those learning records are not present for this student, say that personal learning records are not available yet. Do not invent progress or grades.
 - Pinecone metadata filters are an additional control later. They are not the only security boundary.
 
 ## Request

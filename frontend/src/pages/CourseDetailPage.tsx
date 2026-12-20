@@ -5,15 +5,15 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHero } from '@/components/ui/PageHero';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { getDemoCourse, useCourse } from '@/hooks/useCatalogue';
+import { useCourse } from '@/hooks/useCatalogue';
 
 export function CourseDetailPage() {
   const { id } = useParams();
-  const demoCourse = getDemoCourse(id);
   const courseQuery = useCourse(id);
-  const course = demoCourse ?? courseQuery.data;
+  const course = courseQuery.data;
+  const publicCurriculum = course?.publicCurriculum ?? [];
 
-  if (!demoCourse && courseQuery.isLoading) {
+  if (courseQuery.isLoading) {
     return (
       <Container className="py-16">
         <Skeleton className="h-64" />
@@ -21,13 +21,15 @@ export function CourseDetailPage() {
     );
   }
 
-  if (!demoCourse && courseQuery.isError) {
+  if (courseQuery.isError) {
     return (
       <Container className="py-16">
         <ErrorState
           title="Course unavailable"
           description="This course could not be loaded from the academy catalogue."
-          onRetry={() => courseQuery.refetch()}
+          onRetry={() => {
+            void courseQuery.refetch();
+          }}
         />
       </Container>
     );
@@ -52,14 +54,14 @@ export function CourseDetailPage() {
   return (
     <div>
       <PageHero
-        eyebrow={course.demo ? 'Demo preview' : course.category}
+        eyebrow={course.category}
         title={course.title}
         description={course.description}
         action={
           <div className="flex flex-wrap gap-2">
             <Badge tone="mint">{course.category}</Badge>
             <Badge tone="neutral">{course.level}</Badge>
-            {course.demo ? <Badge tone="neutral">Not an official offering</Badge> : null}
+            {course.admissionOpen === false ? <Badge tone="neutral">Admission closed</Badge> : null}
           </div>
         }
       />
@@ -94,17 +96,43 @@ export function CourseDetailPage() {
               <p className="mt-3 text-muted">No prerequisites have been published for this course.</p>
             )}
           </section>
+          <section className="rounded-[28px] border border-line bg-charcoal p-6">
+            <h2 className="font-display text-2xl">Public curriculum</h2>
+            {publicCurriculum.length > 0 ? (
+              <ol className="mt-4 grid gap-4 text-muted">
+                {publicCurriculum.map((module) => (
+                  <li key={`${module.order}-${module.title}`}>
+                    <p className="font-semibold text-warm">
+                      {module.order}. {module.title}
+                    </p>
+                    {module.topics && module.topics.length > 0 ? (
+                      <ul className="mt-2 grid gap-1 pl-4">
+                        {module.topics.map((topic) => (
+                          <li key={`${topic.order}-${topic.title}`}>
+                            {topic.title}
+                            {topic.lessons && topic.lessons.length > 0
+                              ? ` · ${topic.lessons.map((lesson) => lesson.title).join(', ')}`
+                              : ''}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="mt-3 text-muted">
+                Public modules will appear here after Admin marks curriculum sections as public.
+              </p>
+            )}
+          </section>
         </div>
         <aside className="h-fit rounded-[28px] border border-line bg-olive p-6">
           <h2 className="font-display text-2xl">Next step</h2>
-          <p className="mt-3 text-sm text-muted">
-            {course.demo
-              ? 'This is a demo preview. Official registration will open when published courses are available.'
-              : 'Register as a student or send an inquiry about this program.'}
-          </p>
+          <p className="mt-3 text-sm text-muted">Register as a student or send an inquiry about this program.</p>
           <div className="mt-6 grid gap-3">
             <Link
-              to={course.demo ? '/register' : `/register?courseId=${course.id}`}
+              to={`/register?courseId=${course.id}`}
               className="inline-flex h-12 items-center justify-center rounded-full bg-lime font-semibold text-matte"
             >
               Register / Apply

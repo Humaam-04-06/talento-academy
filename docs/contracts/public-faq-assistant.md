@@ -14,11 +14,11 @@ This is the only AI assistant intended for visitors who are not signed in. It mu
 
 ## Rules
 
-- Answer only from public academy knowledge: FAQ records, published/open courses, published workshops, and public mentor bios.
+- Answer only from Admin-approved public academy knowledge: approved FAQ records, published/open courses, published workshops, and approved public mentor bios.
+- A FAQ or mentor record is public only when it is marked approved or published (`isApproved`, `approved`, `isPublished`, or status `APPROVED`/`PUBLISHED`). Unapproved records are excluded.
 - Do not accept `studentId` or `userId`.
 - Do not query student profiles, admissions, grades, assignments, teacher private data, inquiries belonging to other people, or admin settings.
-- FAQ records currently have no Admin approval flag. Until Moiz adds that field, this assistant uses the existing FAQ collection as the public FAQ catalogue and must still exclude private records.
-- If no public knowledge is available, return an honest ungrounded answer. Do not invent academy facts.
+- If no approved public knowledge is available, return an honest ungrounded answer. Do not invent academy facts.
 
 ## Request
 

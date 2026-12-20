@@ -2,6 +2,23 @@ export type CourseLevel = 'beginner' | 'intermediate' | 'advanced';
 export type WorkshopFormat = 'online' | 'in-person' | 'hybrid';
 export type MentorAvailability = 'available' | 'limited' | 'unavailable';
 
+export interface CourseCurriculumLesson {
+  title: string;
+  order: number;
+}
+
+export interface CourseCurriculumTopic {
+  title: string;
+  order: number;
+  lessons?: CourseCurriculumLesson[];
+}
+
+export interface CourseCurriculumModule {
+  title: string;
+  order: number;
+  topics?: CourseCurriculumTopic[];
+}
+
 export interface Course {
   id: string;
   title: string;
@@ -13,6 +30,7 @@ export interface Course {
   prerequisites: string[];
   isPublished?: boolean;
   admissionOpen?: boolean;
+  publicCurriculum?: CourseCurriculumModule[];
   demo?: boolean;
 }
 

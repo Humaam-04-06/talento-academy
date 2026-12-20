@@ -29,48 +29,61 @@ export async function embedText(text: string): Promise<EmbeddingResult> {
   }
 
   const config = getAiProviderConfig();
+  const keys = config.embeddings.apiKeys.length > 0 ? config.embeddings.apiKeys : [config.embeddings.apiKey];
+  let lastError: Error | null = null;
 
-  const response = await fetchWithTimeout(`${config.embeddings.baseUrl}/embeddings`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${config.embeddings.apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: config.embeddings.model,
-      input,
-      ...(config.embeddings.provider === 'openai' ? { dimensions: config.embeddings.dimensions } : {}),
-    }),
-  });
+  for (let i = 0; i < keys.length; i++) {
+    const apiKey = keys[i];
+    const response = await fetchWithTimeout(`${config.embeddings.baseUrl}/embeddings`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: config.embeddings.model,
+        input,
+        ...(config.embeddings.provider === 'openai' ? { dimensions: config.embeddings.dimensions } : {}),
+      }),
+    });
 
-  const payload = await readJsonPayload<OpenAiEmbeddingResponse>(response);
+    const payload = await readJsonPayload<OpenAiEmbeddingResponse>(response);
 
-  if (!response.ok) {
-    throw new AiIntegrationError(
-      sanitizeProviderMessage(payload.error?.message || `Embedding request failed with status ${response.status}`),
-      502,
-      'AI_EMBEDDING_REQUEST_FAILED'
-    );
+    if (!response.ok) {
+      lastError = new AiIntegrationError(
+        sanitizeProviderMessage(payload.error?.message || `Embedding request failed with status ${response.status}`),
+        response.status === 429 ? 429 : 502,
+        'AI_EMBEDDING_REQUEST_FAILED'
+      );
+      const shouldRotate =
+        i < keys.length - 1 && (response.status === 429 || response.status === 401 || response.status === 403);
+      if (shouldRotate) {
+        continue;
+      }
+      throw lastError;
+    }
+
+    const vector = payload.data?.[0]?.embedding;
+    if (!vector || vector.length === 0) {
+      throw new AiIntegrationError('Embedding provider returned an empty vector', 502, 'AI_EMBEDDING_EMPTY_RESPONSE');
+    }
+
+    if (vector.length !== config.embeddings.dimensions) {
+      throw new AiIntegrationError(
+        'Embedding dimension does not match the configured Pinecone index dimension',
+        502,
+        'AI_EMBEDDING_DIMENSION_MISMATCH'
+      );
+    }
+
+    return {
+      vector,
+      model: payload.model || config.embeddings.model,
+      provider: config.embeddings.provider,
+    };
   }
 
-  const vector = payload.data?.[0]?.embedding;
-  if (!vector || vector.length === 0) {
-    throw new AiIntegrationError('Embedding provider returned an empty vector', 502, 'AI_EMBEDDING_EMPTY_RESPONSE');
-  }
-
-  if (vector.length !== config.embeddings.dimensions) {
-    throw new AiIntegrationError(
-      'Embedding dimension does not match the configured Pinecone index dimension',
-      502,
-      'AI_EMBEDDING_DIMENSION_MISMATCH'
-    );
-  }
-
-  return {
-    vector,
-    model: payload.model || config.embeddings.model,
-    provider: config.embeddings.provider,
-  };
+  throw lastError ?? new AiIntegrationError('Embedding request failed', 502, 'AI_EMBEDDING_REQUEST_FAILED');
 }
 
 export async function embedTexts(texts: string[]): Promise<EmbeddingResult[]> {

@@ -9,6 +9,7 @@ import {
   listPublishedOpenCourses,
 } from '../shared/publicKnowledge';
 import { AuthenticatedAiUser } from '../shared/requireAuth';
+import { loadStudentLearningContext } from '../shared/studentLearningContext';
 import {
   AcademyAssistantRequest,
   AcademyAssistantResponseData,
@@ -65,7 +66,11 @@ export async function answerAcademyAssistant(
     throw new AppError('AI provider is not configured', 503, 'AI_NOT_CONFIGURED');
   }
 
-  const [courses, faqs] = await Promise.all([listPublishedOpenCourses(), listPublicFaqs()]);
+  const [courses, faqs, learningContext] = await Promise.all([
+    listPublishedOpenCourses(),
+    listPublicFaqs(),
+    loadStudentLearningContext(user.id),
+  ]);
   const language: AiLanguage = input.language ?? 'en';
   const conversationId = input.conversationId?.trim() || `asst_${randomUUID()}`;
 
@@ -88,16 +93,32 @@ export async function answerAcademyAssistant(
       url: '/inquiry',
     });
   }
+  for (const record of [
+    ...learningContext.enrollments,
+    ...learningContext.progress,
+    ...learningContext.assignments,
+    ...learningContext.quizHistory,
+    ...learningContext.admissions,
+  ]) {
+    allowedSources.set(`${record.kind}:${record.id}`, {
+      sourceId: `${record.kind}:${record.id}`,
+      title: record.title || `${record.kind} record`,
+      sourceType: 'course',
+      excerpt: [record.status, record.progress, record.score].filter(Boolean).join(' · ').slice(0, 180),
+      url: '/dashboard',
+    });
+  }
 
   const studentContext = {
     studentId: user.id,
     name: user.name,
     role: user.role,
-    enrollments: [] as string[],
-    progress: [] as string[],
-    assignments: [] as string[],
-    quizHistory: [] as string[],
-    note: 'Only this authenticated student identity is in scope. Enrollment, progress, assignment, and quiz records will be added when those backend records exist. Other students are never included.',
+    enrollments: learningContext.enrollments,
+    progress: learningContext.progress,
+    assignments: learningContext.assignments,
+    quizHistory: learningContext.quizHistory,
+    admissions: learningContext.admissions,
+    note: learningContext.note,
   };
 
   try {
