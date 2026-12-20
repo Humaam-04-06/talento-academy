@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node init && tsx watch src/server.ts",
     "build": "node init && tsc",
-    "start": "node init && node dist/server.js"
+    "start": "node init && node dist/server.js",
+    "ingest:knowledge": "node init && tsx scripts/ingest-knowledge.ts"
   },
   "keywords": [],
   "author": "Moiz Ahmed",
