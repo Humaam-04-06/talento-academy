@@ -1,2 +1,47 @@
-// Placeholder — Moiz Ahmed, 20 Dec 2026
-export {};
+import { Router } from 'express';
+import { authenticate } from '../../middleware/authenticate';
+import { authorizeRole } from '../../middleware/authorizeRole';
+import {
+  archiveCourseHandler,
+  closeCourseHandler,
+  createCourseHandler,
+  createLessonHandler,
+  createMaterialHandler,
+  createModuleHandler,
+  getAdminCourses,
+  getPublicCourseDetail,
+  getPublicCourses,
+  publishCourseHandler,
+  updateCourseHandler,
+  updateLessonHandler,
+  updateMaterialHandler,
+  updateModuleHandler,
+} from './courses.controller';
+
+const router = Router();
+
+// Public read endpoints (published & admission-open only)
+router.get('/public', getPublicCourses);
+router.get('/public/:courseId', getPublicCourseDetail);
+
+// Admin-only Course CRUD
+router.get('/', authenticate, authorizeRole('admin'), getAdminCourses);
+router.post('/', authenticate, authorizeRole('admin'), createCourseHandler);
+router.patch('/:courseId', authenticate, authorizeRole('admin'), updateCourseHandler);
+router.patch('/:courseId/publish', authenticate, authorizeRole('admin'), publishCourseHandler);
+router.patch('/:courseId/close', authenticate, authorizeRole('admin'), closeCourseHandler);
+router.patch('/:courseId/archive', authenticate, authorizeRole('admin'), archiveCourseHandler);
+
+// Admin-only Module CRUD
+router.post('/:courseId/modules', authenticate, authorizeRole('admin'), createModuleHandler);
+router.patch('/modules/:moduleId', authenticate, authorizeRole('admin'), updateModuleHandler);
+
+// Admin-only Lesson CRUD
+router.post('/modules/:moduleId/lessons', authenticate, authorizeRole('admin'), createLessonHandler);
+router.patch('/lessons/:lessonId', authenticate, authorizeRole('admin'), updateLessonHandler);
+
+// Admin-only LearningMaterial CRUD
+router.post('/lessons/:lessonId/materials', authenticate, authorizeRole('admin'), createMaterialHandler);
+router.patch('/materials/:materialId', authenticate, authorizeRole('admin'), updateMaterialHandler);
+
+export default router;

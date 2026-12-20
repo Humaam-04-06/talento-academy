@@ -1,6 +1,11 @@
 import { Request, Response } from 'express';
 import { AppError, sendError, sendSuccess } from '../../utils/apiResponse';
-import { loginUser, registerUser } from './auth.service';
+import {
+  acceptTeacherInvite,
+  inviteTeacher,
+  loginUser,
+  registerUser,
+} from './auth.service';
 
 export async function register(req: Request, res: Response): Promise<Response> {
   try {
@@ -28,7 +33,7 @@ export async function register(req: Request, res: Response): Promise<Response> {
       );
     }
 
-    // Public registration always creates a student account
+    // Never honor a client-supplied role field — public registration is always student
     const result = await registerUser({
       name,
       email,
@@ -61,6 +66,67 @@ export async function login(req: Request, res: Response): Promise<Response> {
       return sendError(res, error.statusCode, error.message, error.code);
     }
     console.error('[auth.login] Unexpected error:', error);
+    return sendError(res, 500, 'Internal server error', 'INTERNAL_SERVER_ERROR');
+  }
+}
+
+export async function inviteTeacherHandler(req: Request, res: Response): Promise<Response> {
+  try {
+    const { name, email, bio, expertise } = req.body ?? {};
+
+    if (!name || typeof name !== 'string' || name.trim().length < 2) {
+      return sendError(res, 400, 'Teacher name is required', 'VALIDATION_ERROR');
+    }
+    if (!email || typeof email !== 'string' || !/^\S+@\S+\.\S+$/.test(email.trim())) {
+      return sendError(res, 400, 'A valid teacher email is required', 'VALIDATION_ERROR');
+    }
+    if (!req.user) {
+      return sendError(res, 401, 'Authentication required', 'AUTH_REQUIRED');
+    }
+
+    const result = await inviteTeacher({
+      name,
+      email,
+      bio: typeof bio === 'string' ? bio : undefined,
+      expertise: Array.isArray(expertise)
+        ? expertise.filter((item): item is string => typeof item === 'string')
+        : undefined,
+      invitedByUserId: req.user.id,
+    });
+
+    return sendSuccess(res, 201, result);
+  } catch (error) {
+    if (error instanceof AppError) {
+      return sendError(res, error.statusCode, error.message, error.code);
+    }
+    console.error('[auth.inviteTeacher] Unexpected error:', error);
+    return sendError(res, 500, 'Internal server error', 'INTERNAL_SERVER_ERROR');
+  }
+}
+
+export async function acceptTeacherInviteHandler(req: Request, res: Response): Promise<Response> {
+  try {
+    const { token, password } = req.body ?? {};
+
+    if (!token || typeof token !== 'string' || token.trim().length < 16) {
+      return sendError(res, 400, 'A valid invitation token is required', 'VALIDATION_ERROR');
+    }
+    if (!password || typeof password !== 'string' || password.length < 8) {
+      return sendError(
+        res,
+        400,
+        'Password is required and must be at least 8 characters',
+        'VALIDATION_ERROR'
+      );
+    }
+
+    const result = await acceptTeacherInvite({ token, password });
+    return sendSuccess(res, 200, result);
+  } catch (error) {
+    if (error instanceof AppError) {
+      return sendError(res, error.statusCode, error.message, error.code);
+    }
+    console.error('[auth.acceptTeacherInvite] Unexpected error:', error);
     return sendError(res, 500, 'Internal server error', 'INTERNAL_SERVER_ERROR');
   }
 }

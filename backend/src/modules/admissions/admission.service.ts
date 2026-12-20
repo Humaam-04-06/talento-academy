@@ -1,0 +1,144 @@
+import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
+import mongoose from 'mongoose';
+import { uploadProfilePicture } from '../../integrations/cloudinary.client';
+import {
+  AdmissionApplication,
+  AdmissionStatus,
+} from '../../models/AdmissionApplication.model';
+import { Course } from '../../models/Course.model';
+import { StudentProfile } from '../../models/StudentProfile.model';
+import { User } from '../../models/User.model';
+import { AppError } from '../../utils/apiResponse';
+import { SubmitAdmissionInput } from './admission.validation';
+
+const SALT_ROUNDS = 10;
+
+function generateApplicationId(): string {
+  const year = new Date().getFullYear();
+  const suffix = crypto.randomBytes(4).toString('hex').toUpperCase();
+  return `TA-${year}-${suffix}`;
+}
+
+export async function submitAdmissionApplication(input: SubmitAdmissionInput) {
+  // Server-side validation: course must exist, be published, and open for admission
+  const course = await Course.findById(input.courseId);
+  if (!course || !course.isPublished || !course.admissionOpen || course.status !== 'PUBLISHED') {
+    throw new AppError(
+      'Selected course is not available or not open for admission',
+      400,
+      'COURSE_NOT_OPEN_FOR_ADMISSION'
+    );
+  }
+
+  const existingUser = await User.findOne({ email: input.email });
+  if (existingUser) {
+    throw new AppError('An account with this email already exists', 409, 'AUTH_EMAIL_EXISTS');
+  }
+
+  let profilePictureUrl = '';
+  if (input.profilePicture) {
+    try {
+      profilePictureUrl = await uploadProfilePicture(input.profilePicture);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to upload profile picture';
+      throw new AppError(message, 502, 'MEDIA_UPLOAD_FAILED');
+    }
+  }
+
+  const passwordHash = await bcrypt.hash(input.password, SALT_ROUNDS);
+
+  // Admission flow always creates a STUDENT account
+  const user = await User.create({
+    name: input.name,
+    email: input.email,
+    passwordHash,
+    role: 'student',
+    status: 'active',
+  });
+
+  await StudentProfile.create({
+    user: user._id,
+    phone: input.phone,
+    city: input.city,
+    education: input.education,
+    learningGoals: input.learningGoal,
+    profilePicture: profilePictureUrl,
+    enrollmentStatus: 'APPLICANT',
+  });
+
+  const application = await AdmissionApplication.create({
+    applicationId: generateApplicationId(),
+    user: user._id,
+    course: course._id,
+    applicantSnapshot: {
+      name: input.name,
+      email: input.email,
+      phone: input.phone,
+      city: input.city,
+      education: input.education,
+      learningGoal: input.learningGoal,
+      profilePicture: profilePictureUrl,
+      consent: input.consent,
+    },
+    status: 'PENDING_REVIEW',
+  });
+
+  return application;
+}
+
+export async function listAdmissionApplications(status?: string) {
+  const filter: Record<string, unknown> = {};
+  if (status) {
+    filter.status = status;
+  }
+
+  return AdmissionApplication.find(filter)
+    .populate('course', 'title category level status isPublished admissionOpen')
+    .populate('user', 'name email role status')
+    .sort({ createdAt: -1 });
+}
+
+export async function getAdmissionApplicationById(id: string) {
+  const query = mongoose.Types.ObjectId.isValid(id) ? { _id: id } : { applicationId: id };
+  const application = await AdmissionApplication.findOne(query)
+    .populate('course', 'title category level status isPublished admissionOpen')
+    .populate('user', 'name email role status')
+    .populate('reviewedBy', 'name email role');
+
+  if (!application) {
+    throw new AppError('Admission application not found', 404, 'ADMISSION_NOT_FOUND');
+  }
+
+  return application;
+}
+
+export async function updateAdmissionStatus(
+  id: string,
+  status: AdmissionStatus,
+  reviewerId: string,
+  reviewNotes?: string
+) {
+  const query = mongoose.Types.ObjectId.isValid(id) ? { _id: id } : { applicationId: id };
+  const application = await AdmissionApplication.findOne(query);
+  if (!application) {
+    throw new AppError('Admission application not found', 404, 'ADMISSION_NOT_FOUND');
+  }
+
+  application.status = status;
+  application.reviewedBy = new mongoose.Types.ObjectId(reviewerId);
+  application.reviewedAt = new Date();
+  if (reviewNotes !== undefined) {
+    application.reviewNotes = reviewNotes;
+  }
+  await application.save();
+
+  if (status === 'APPROVED') {
+    await StudentProfile.updateOne(
+      { user: application.user },
+      { $set: { enrollmentStatus: 'ENROLLED' } }
+    );
+  }
+
+  return application;
+}

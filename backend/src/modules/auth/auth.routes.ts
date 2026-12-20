@@ -1,9 +1,25 @@
 import { Router } from 'express';
-import { login, register } from './auth.controller';
+import { authenticate } from '../../middleware/authenticate';
+import { authorizeRole } from '../../middleware/authorizeRole';
+import {
+  acceptTeacherInviteHandler,
+  inviteTeacherHandler,
+  login,
+  register,
+} from './auth.controller';
 
 const router = Router();
 
 router.post('/register', register);
 router.post('/login', login);
+
+// Teacher invitation flow (Admin invites -> one-time expiring token -> Teacher sets own password)
+router.post(
+  '/teachers/invite',
+  authenticate,
+  authorizeRole('admin'),
+  inviteTeacherHandler
+);
+router.post('/teachers/accept-invite', acceptTeacherInviteHandler);
 
 export default router;

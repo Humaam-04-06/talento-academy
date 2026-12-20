@@ -1,12 +1,14 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
-export type UserRole = 'student' | 'admin';
+export type UserRole = 'student' | 'teacher' | 'admin';
+export type UserStatus = 'active' | 'pending_invite' | 'inactive';
 
 export interface IUser extends Document {
   name: string;
   email: string;
-  passwordHash: string;
+  passwordHash?: string;
   role: UserRole;
+  status: UserStatus;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -30,13 +32,20 @@ const userSchema = new Schema<IUser>(
     },
     passwordHash: {
       type: String,
-      required: [true, 'Password hash is required'],
+      required: function (this: IUser) {
+        return this.status !== 'pending_invite';
+      },
       select: false,
     },
     role: {
       type: String,
-      enum: ['student', 'admin'],
+      enum: ['student', 'teacher', 'admin'],
       default: 'student',
+    },
+    status: {
+      type: String,
+      enum: ['active', 'pending_invite', 'inactive'],
+      default: 'active',
     },
   },
   {
