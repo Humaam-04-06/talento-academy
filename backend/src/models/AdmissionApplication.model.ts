@@ -7,14 +7,20 @@ export type AdmissionStatus =
   | 'REJECTED'
   | 'MORE_INFO_REQUIRED';
 
+export type EducationLevel = 'matric' | 'intermediate' | 'bachelors' | 'masters' | 'other';
+
 export interface IAdmissionApplicantSnapshot {
-  name: string;
+  fullName: string;
+  mobile: string;
   email: string;
-  phone?: string;
-  city?: string;
-  education?: string;
-  learningGoal: string;
-  profilePicture?: string;
+  cnic?: string;
+  city: string;
+  profilePhoto?: string;
+  identityOrEducationDocument?: string;
+  educationLevel: EducationLevel;
+  institutionName: string;
+  passingYear: number;
+  learningGoal?: string;
   consent: boolean;
 }
 
@@ -53,13 +59,21 @@ const admissionApplicationSchema = new Schema<IAdmissionApplication>(
       index: true,
     },
     applicantSnapshot: {
-      name: { type: String, required: true, trim: true },
+      fullName: { type: String, required: true, trim: true },
+      mobile: { type: String, required: true, trim: true },
       email: { type: String, required: true, lowercase: true, trim: true },
-      phone: { type: String, trim: true },
-      city: { type: String, trim: true },
-      education: { type: String, trim: true },
-      learningGoal: { type: String, required: true, trim: true },
-      profilePicture: { type: String, trim: true, default: '' },
+      cnic: { type: String, trim: true },
+      city: { type: String, required: true, trim: true },
+      profilePhoto: { type: String, trim: true, default: '' },
+      identityOrEducationDocument: { type: String, trim: true, default: '' },
+      educationLevel: {
+        type: String,
+        enum: ['matric', 'intermediate', 'bachelors', 'masters', 'other'],
+        required: true,
+      },
+      institutionName: { type: String, required: true, trim: true },
+      passingYear: { type: Number, required: true },
+      learningGoal: { type: String, trim: true, default: '' },
       consent: { type: Boolean, required: true },
     },
     status: {

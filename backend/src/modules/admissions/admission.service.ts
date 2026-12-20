@@ -36,12 +36,25 @@ export async function submitAdmissionApplication(input: SubmitAdmissionInput) {
     throw new AppError('An account with this email already exists', 409, 'AUTH_EMAIL_EXISTS');
   }
 
-  let profilePictureUrl = '';
-  if (input.profilePicture) {
+  let profilePhotoUrl = '';
+  if (input.profilePhoto) {
     try {
-      profilePictureUrl = await uploadProfilePicture(input.profilePicture);
+      profilePhotoUrl = await uploadProfilePicture(input.profilePhoto);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to upload profile picture';
+      const message = error instanceof Error ? error.message : 'Failed to upload profile photo';
+      throw new AppError(message, 502, 'MEDIA_UPLOAD_FAILED');
+    }
+  }
+
+  let documentUrl = '';
+  if (input.identityOrEducationDocument) {
+    try {
+      documentUrl = await uploadProfilePicture(input.identityOrEducationDocument);
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'Failed to upload identity or education document';
       throw new AppError(message, 502, 'MEDIA_UPLOAD_FAILED');
     }
   }
@@ -50,7 +63,7 @@ export async function submitAdmissionApplication(input: SubmitAdmissionInput) {
 
   // Admission flow always creates a STUDENT account
   const user = await User.create({
-    name: input.name,
+    name: input.fullName,
     email: input.email,
     passwordHash,
     role: 'student',
@@ -59,11 +72,15 @@ export async function submitAdmissionApplication(input: SubmitAdmissionInput) {
 
   await StudentProfile.create({
     user: user._id,
-    phone: input.phone,
+    mobile: input.mobile,
+    cnic: input.cnic,
     city: input.city,
-    education: input.education,
-    learningGoals: input.learningGoal,
-    profilePicture: profilePictureUrl,
+    profilePhoto: profilePhotoUrl,
+    identityOrEducationDocument: documentUrl,
+    educationLevel: input.educationLevel,
+    institutionName: input.institutionName,
+    passingYear: input.passingYear,
+    learningGoal: input.learningGoal ?? '',
     enrollmentStatus: 'APPLICANT',
   });
 
@@ -72,13 +89,17 @@ export async function submitAdmissionApplication(input: SubmitAdmissionInput) {
     user: user._id,
     course: course._id,
     applicantSnapshot: {
-      name: input.name,
+      fullName: input.fullName,
+      mobile: input.mobile,
       email: input.email,
-      phone: input.phone,
+      cnic: input.cnic,
       city: input.city,
-      education: input.education,
-      learningGoal: input.learningGoal,
-      profilePicture: profilePictureUrl,
+      profilePhoto: profilePhotoUrl,
+      identityOrEducationDocument: documentUrl,
+      educationLevel: input.educationLevel,
+      institutionName: input.institutionName,
+      passingYear: input.passingYear,
+      learningGoal: input.learningGoal ?? '',
       consent: input.consent,
     },
     status: 'PENDING_REVIEW',

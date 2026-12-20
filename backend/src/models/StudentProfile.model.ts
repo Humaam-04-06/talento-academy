@@ -1,13 +1,18 @@
 import mongoose, { Document, Schema, Types } from 'mongoose';
+import { EducationLevel } from './AdmissionApplication.model';
 
 export interface IStudentProfile extends Document {
   user: Types.ObjectId;
-  phone?: string;
+  mobile?: string;
+  cnic?: string;
   city?: string;
-  education?: string;
+  profilePhoto?: string;
+  identityOrEducationDocument?: string;
+  educationLevel?: EducationLevel;
+  institutionName?: string;
+  passingYear?: number;
   bio?: string;
-  learningGoals?: string;
-  profilePicture?: string;
+  learningGoal?: string;
   enrollmentStatus: 'APPLICANT' | 'ENROLLED' | 'ALUMNI' | 'INACTIVE';
   createdAt: Date;
   updatedAt: Date;
@@ -22,12 +27,19 @@ const studentProfileSchema = new Schema<IStudentProfile>(
       unique: true,
       index: true,
     },
-    phone: { type: String, trim: true },
+    mobile: { type: String, trim: true },
+    cnic: { type: String, trim: true },
     city: { type: String, trim: true },
-    education: { type: String, trim: true },
+    profilePhoto: { type: String, trim: true, default: '' },
+    identityOrEducationDocument: { type: String, trim: true, default: '' },
+    educationLevel: {
+      type: String,
+      enum: ['matric', 'intermediate', 'bachelors', 'masters', 'other'],
+    },
+    institutionName: { type: String, trim: true },
+    passingYear: { type: Number },
     bio: { type: String, trim: true, maxlength: 1000 },
-    learningGoals: { type: String, trim: true, maxlength: 1000 },
-    profilePicture: { type: String, trim: true, default: '' },
+    learningGoal: { type: String, trim: true, maxlength: 1000 },
     enrollmentStatus: {
       type: String,
       enum: ['APPLICANT', 'ENROLLED', 'ALUMNI', 'INACTIVE'],
