@@ -22,7 +22,7 @@ export interface InterviewQuestionSetStore {
   get(interviewId: string): Promise<GeneratedInterviewQuestion[] | null>;
 }
 
-interface InterviewService {
+export interface InterviewService {
   generateInterviewQuestions(input: InterviewQuestionGenerationInput): Promise<InterviewQuestionGenerationDTO>;
   evaluateInterviewAnswers(input: InterviewEvaluationInput): Promise<InterviewEvaluationDTO>;
 }
