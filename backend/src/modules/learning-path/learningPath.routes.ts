@@ -1,2 +1,8 @@
-// Placeholder — Qamar Uz Zaman, 20 Dec 2026
-export {};
+import { Router } from 'express';
+import { generateLearningPath } from './learningPath.controller';
+
+const router = Router();
+
+router.post('/', generateLearningPath);
+
+export default router;
