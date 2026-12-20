@@ -1,170 +1,74 @@
-Talento Academy Backend API — Endpoints Reference
-Base URL (Local): http://localhost:5000
-Base URL (Production): https://api.minhafragrances.pk (pending Vercel deploy + DNS)
+Health Check
+https://api.minhafragrances.pk/health
 
-Response Format:
-  Success: { "success": true, "data": ... }
-  Error:   { "success": false, "error": { "message": "...", "code": "..." } }
+Student Register
+POST https://api.minhafragrances.pk/api/auth/register
 
-Auth Header (for protected routes):
-  Authorization: Bearer <jwt_token>
+Login (Student / Teacher / Admin)
+POST https://api.minhafragrances.pk/api/auth/login
 
-======================================================================
-1. HEALTH CHECK
-======================================================================
-GET  /health
-  Auth: Public
-  Desc: Server health status, uptime, and timestamp.
+Admin Invite Teacher
+POST https://api.minhafragrances.pk/api/auth/teachers/invite
 
-======================================================================
-2. AUTH & TEACHER INVITATIONS (/api/auth)
-======================================================================
-POST /api/auth/register
-  Auth: Public
-  Desc: Registers a new user (always forces role="student"; ignores any client role field).
-  Body: { name, email, password }
+Teacher Accept Invite
+POST https://api.minhafragrances.pk/api/auth/teachers/accept-invite
 
-POST /api/auth/login
-  Auth: Public
-  Desc: Shared login for student, teacher, and admin. Returns JWT + user object.
-        Blocks pending_invite teachers (403 AUTH_INVITE_PENDING).
-  Body: { email, password }
+Submit Student Admission
+POST https://api.minhafragrances.pk/api/admissions
 
-POST /api/auth/teachers/invite
-  Auth: Admin only (Bearer token, role="admin")
-  Desc: Invites a teacher — creates inactive TEACHER user (no password),
-        TeacherProfile, and single-use expiring TeacherInvitation (48h).
-  Body: { name, email, bio?, expertise? }
+List Admission Applications (Admin)
+GET https://api.minhafragrances.pk/api/admissions
 
-POST /api/auth/teachers/accept-invite
-  Auth: Public (requires valid single-use invitationToken)
-  Desc: Validates token + expiry, lets teacher set their own password,
-        activates account, invalidates token (cannot be reused).
-  Body: { token, password }
+Get Single Admission Application (Admin)
+GET https://api.minhafragrances.pk/api/admissions/:id
 
-======================================================================
-3. ADMISSIONS (/api/admissions)
-======================================================================
-POST /api/admissions
-  Auth: Public
-  Desc: Submits a student admission application (6-step trimmed schema).
-        Strictly rejects removed/unknown fields (400).
-        Course must be published AND admissionOpen=true (400 otherwise).
-        Creates STUDENT user, StudentProfile, and AdmissionApplication
-        with status="PENDING_REVIEW" and unique applicationId (TA-YYYY-XXXXXXXX).
-  Body (ONLY these fields allowed):
-    Step 1 (Personal Info):
-      - fullName       (required, string, 2-100 chars)
-      - mobile         (required, string, 7-20 chars)
-      - email          (required, valid email, unique)
-      - cnic           (optional, string, max 30 chars)
-      - city           (required, string, 2-100 chars)
-    Step 2 (Documents):
-      - profilePhoto                (optional, base64 image <=2MB or http/https URL -> Cloudinary)
-      - identityOrEducationDocument (optional, base64 PDF/image <=5MB or http/https URL -> Cloudinary)
-    Step 3 (Education):
-      - educationLevel   (required, enum: matric | intermediate | bachelors | masters | other)
-      - institutionName  (required, string, 2-200 chars)
-      - passingYear      (required, integer, 1950 to currentYear+2)
-    Step 4 (Course Selection):
-      - courseId      (required, valid ObjectId of published & admissionOpen course)
-      - learningGoal  (optional, string, max 1000 chars)
-    Step 5 (Account):
-      - password         (required, string, min 6 chars)
-      - confirmPassword  (required, must match password)
-      - consent          (required, boolean, must be true)
+Update Admission Status (Admin)
+PATCH https://api.minhafragrances.pk/api/admissions/:id/status
 
-GET  /api/admissions
-  Auth: Admin only (Bearer token, role="admin")
-  Desc: Lists admission applications (optional query: ?status=PENDING_REVIEW).
+List Public Published Courses
+GET https://api.minhafragrances.pk/api/courses/public
 
-GET  /api/admissions/:id
-  Auth: Admin only (Bearer token, role="admin")
-  Desc: Gets a single admission application by Mongo _id or applicationId.
+Get Public Course Curriculum
+GET https://api.minhafragrances.pk/api/courses/public/:courseId
 
-PATCH /api/admissions/:id/status
-  Auth: Admin only (Bearer token, role="admin")
-  Desc: Updates application status; sets StudentProfile.enrollmentStatus="ENROLLED" on APPROVED.
-  Body: { status: PENDING_REVIEW | UNDER_REVIEW | APPROVED | REJECTED | MORE_INFO_REQUIRED, reviewNotes? }
+List All Courses (Admin)
+GET https://api.minhafragrances.pk/api/courses
 
-======================================================================
-4. COURSES & CURRICULUM (/api/courses)
-======================================================================
-GET  /api/courses/public
-  Auth: Public
-  Desc: Lists only published AND admission-open courses.
+Create Course (Admin)
+POST https://api.minhafragrances.pk/api/courses
 
-GET  /api/courses/public/:courseId
-  Auth: Public
-  Desc: Returns a published/open course with its modules, lessons, and learning materials.
+Update Course (Admin)
+PATCH https://api.minhafragrances.pk/api/courses/:courseId
 
-GET  /api/courses
-  Auth: Admin only
-  Desc: Lists all courses (draft, published, closed, archived).
+Publish Course (Admin)
+PATCH https://api.minhafragrances.pk/api/courses/:courseId/publish
 
-POST /api/courses
-  Auth: Admin only
-  Desc: Creates a new course (defaults to status="DRAFT", isPublished=false, admissionOpen=false).
-  Body: { title, description, category, duration, slug?, level?, thumbnail?, outcomes?, prerequisites? }
+Close Course Admissions (Admin)
+PATCH https://api.minhafragrances.pk/api/courses/:courseId/close
 
-PATCH /api/courses/:courseId
-  Auth: Admin only
-  Desc: Updates course fields.
+Archive Course (Admin)
+PATCH https://api.minhafragrances.pk/api/courses/:courseId/archive
 
-PATCH /api/courses/:courseId/publish
-  Auth: Admin only
-  Desc: Publishes a course (sets status="PUBLISHED", isPublished=true, admissionOpen=true by default).
-  Body: { admissionOpen? }
+Create Course Module (Admin)
+POST https://api.minhafragrances.pk/api/courses/:courseId/modules
 
-PATCH /api/courses/:courseId/close
-  Auth: Admin only
-  Desc: Closes admissions for a course (status="CLOSED", admissionOpen=false).
+Update Course Module (Admin)
+PATCH https://api.minhafragrances.pk/api/courses/modules/:moduleId
 
-PATCH /api/courses/:courseId/archive
-  Auth: Admin only
-  Desc: Archives a course (status="ARCHIVED", isPublished=false, admissionOpen=false).
+Create Lesson (Admin)
+POST https://api.minhafragrances.pk/api/courses/modules/:moduleId/lessons
 
-POST /api/courses/:courseId/modules
-  Auth: Admin only
-  Desc: Adds a CourseModule to a course.
-  Body: { title, description?, sortOrder?, isPublished? }
+Update Lesson (Admin)
+PATCH https://api.minhafragrances.pk/api/courses/lessons/:lessonId
 
-PATCH /api/courses/modules/:moduleId
-  Auth: Admin only
-  Desc: Updates a CourseModule (including sortOrder).
+Create Learning Material (Admin)
+POST https://api.minhafragrances.pk/api/courses/lessons/:lessonId/materials
 
-POST /api/courses/modules/:moduleId/lessons
-  Auth: Admin only
-  Desc: Adds a Lesson to a module.
-  Body: { title, content?, durationMinutes?, sortOrder?, isPublished? }
+Update Learning Material (Admin)
+PATCH https://api.minhafragrances.pk/api/courses/materials/:materialId
 
-PATCH /api/courses/lessons/:lessonId
-  Auth: Admin only
-  Desc: Updates a Lesson (including sortOrder).
+Submit Inquiry
+POST https://api.minhafragrances.pk/api/inquiries
 
-POST /api/courses/lessons/:lessonId/materials
-  Auth: Admin only
-  Desc: Adds a LearningMaterial to a lesson.
-  Body: { title, type: PDF | VIDEO | LINK | DOCUMENT | SLIDES | OTHER, url, fileKey? }
-
-PATCH /api/courses/materials/:materialId
-  Auth: Admin only
-  Desc: Updates a LearningMaterial.
-
-======================================================================
-5. INQUIRIES (/api/inquiries)
-======================================================================
-POST /api/inquiries
-  Auth: Public
-  Desc: Submits a student inquiry (supports optional Cloudinary profilePicture upload).
-
-GET  /api/inquiries
-  Auth: Public (currently mounted without auth middleware — verify before prod)
-  Desc: Lists inquiries populated with course and workshop summaries.
-
-======================================================================
-6. NOTE: AI / RAG MODULES (not yet mounted in src/app.ts)
-======================================================================
-AI routes (academy-assistant, course-advisor, public-faq, learning-path,
-interview, assessment) exist under backend/src/modules/ but are owned by
-Khalid/Qamar and are not mounted in backend/src/app.ts yet.
+List Inquiries
+GET https://api.minhafragrances.pk/api/inquiries
