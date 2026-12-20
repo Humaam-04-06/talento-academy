@@ -1,4 +1,10 @@
 import { getAiProviderConfig } from '../config/aiProvider';
+import {
+  AiIntegrationError,
+  fetchWithTimeout,
+  readJsonPayload,
+  sanitizeProviderMessage,
+} from './aiHttp';
 
 export interface PineconeVector {
   id: string;
@@ -42,25 +48,32 @@ function indexBaseUrl(indexHost: string): string {
   return indexHost.startsWith('http') ? indexHost.replace(/\/$/, '') : `https://${indexHost}`;
 }
 
-export async function upsertVectors(vectors: PineconeVector[]): Promise<{ upsertedCount: number }> {
+export async function upsertVectors(
+  vectors: PineconeVector[],
+  namespace?: string
+): Promise<{ upsertedCount: number }> {
   if (vectors.length === 0) {
     return { upsertedCount: 0 };
   }
 
   const config = getAiProviderConfig();
-  const response = await fetch(`${indexBaseUrl(config.pinecone.indexHost)}/vectors/upsert`, {
+  const response = await fetchWithTimeout(`${indexBaseUrl(config.pinecone.indexHost)}/vectors/upsert`, {
     method: 'POST',
     headers: pineconeHeaders(config.pinecone.apiKey),
     body: JSON.stringify({
       vectors,
-      namespace: config.pinecone.namespace,
+      namespace: namespace || config.pinecone.namespace,
     }),
   });
 
-  const payload = (await response.json()) as { upsertedCount?: number; message?: string };
+  const payload = await readJsonPayload<{ upsertedCount?: number; message?: string }>(response);
 
   if (!response.ok) {
-    throw new Error(payload.message || `Pinecone upsert failed with status ${response.status}`);
+    throw new AiIntegrationError(
+      sanitizeProviderMessage(payload.message || `Pinecone upsert failed with status ${response.status}`),
+      502,
+      'AI_PINECONE_UPSERT_FAILED'
+    );
   }
 
   return { upsertedCount: payload.upsertedCount ?? vectors.length };
@@ -69,25 +82,30 @@ export async function upsertVectors(vectors: PineconeVector[]): Promise<{ upsert
 export async function queryVectors(
   vector: number[],
   topK = 5,
-  filter?: Record<string, unknown>
+  filter?: Record<string, unknown>,
+  namespace?: string
 ): Promise<PineconeQueryResult> {
   const config = getAiProviderConfig();
-  const response = await fetch(`${indexBaseUrl(config.pinecone.indexHost)}/query`, {
+  const response = await fetchWithTimeout(`${indexBaseUrl(config.pinecone.indexHost)}/query`, {
     method: 'POST',
     headers: pineconeHeaders(config.pinecone.apiKey),
     body: JSON.stringify({
       vector,
       topK,
       includeMetadata: true,
-      namespace: config.pinecone.namespace,
+      namespace: namespace || config.pinecone.namespace,
       filter,
     }),
   });
 
-  const payload = (await response.json()) as PineconeQueryResponse;
+  const payload = await readJsonPayload<PineconeQueryResponse>(response);
 
   if (!response.ok) {
-    throw new Error(payload.message || `Pinecone query failed with status ${response.status}`);
+    throw new AiIntegrationError(
+      sanitizeProviderMessage(payload.message || `Pinecone query failed with status ${response.status}`),
+      502,
+      'AI_PINECONE_QUERY_FAILED'
+    );
   }
 
   return {
@@ -105,16 +123,20 @@ export async function checkPineconeConnectivity(): Promise<{
   totalVectorCount: number;
 }> {
   const config = getAiProviderConfig();
-  const response = await fetch(`${indexBaseUrl(config.pinecone.indexHost)}/describe_index_stats`, {
+  const response = await fetchWithTimeout(`${indexBaseUrl(config.pinecone.indexHost)}/describe_index_stats`, {
     method: 'POST',
     headers: pineconeHeaders(config.pinecone.apiKey),
     body: JSON.stringify({}),
   });
 
-  const payload = (await response.json()) as PineconeStatsResponse;
+  const payload = await readJsonPayload<PineconeStatsResponse>(response);
 
   if (!response.ok) {
-    throw new Error(payload.message || `Pinecone stats failed with status ${response.status}`);
+    throw new AiIntegrationError(
+      sanitizeProviderMessage(payload.message || `Pinecone stats failed with status ${response.status}`),
+      502,
+      'AI_PINECONE_STATS_FAILED'
+    );
   }
 
   return {

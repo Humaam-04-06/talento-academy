@@ -5,10 +5,11 @@ export function AcademyAssistantPage() {
     <AiWorkspace
       eyebrow="AI feature"
       title="Academy Assistant"
-      description="Ask a question about Talento Academy. Answers appear only when the assistant service is available."
+      description="The personal academy assistant is available after student login and uses only the signed-in student's authorized context."
       endpoint="/api/ai/academy-assistant"
       promptLabel="What would you like to know?"
       placeholder="How does student registration work at Talento Academy?"
+      requiresAuth
     />
   );
 }

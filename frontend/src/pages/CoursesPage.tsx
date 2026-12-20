@@ -34,7 +34,7 @@ export function CoursesPage() {
       <PageHero
         eyebrow="Catalogue"
         title="Learning programs"
-        description="Search published academy courses. If the catalogue is not available yet, a labeled demo preview remains available for interface review."
+        description="Browse published academy courses and whether admission is currently listed as open. Demo previews remain labeled and are not official offerings."
       />
       <Container className="py-12 md:py-16">
         <div className="mb-8 grid gap-4 md:grid-cols-[1fr_auto] md:items-end">

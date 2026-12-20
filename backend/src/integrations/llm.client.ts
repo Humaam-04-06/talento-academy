@@ -1,4 +1,10 @@
 import { getAiProviderConfig } from '../config/aiProvider';
+import {
+  AiIntegrationError,
+  fetchWithTimeout,
+  readJsonPayload,
+  sanitizeProviderMessage,
+} from './aiHttp';
 
 export interface LlmChatMessage {
   role: 'system' | 'user' | 'assistant';
@@ -9,6 +15,7 @@ export interface LlmChatRequest {
   messages: LlmChatMessage[];
   temperature?: number;
   maxTokens?: number;
+  json?: boolean;
 }
 
 export interface LlmChatResponse {
@@ -38,7 +45,7 @@ export async function generateChatCompletion(
 
   for (let i = 0; i < keys.length; i++) {
     const apiKey = keys[i];
-    const response = await fetch(`${config.llm.baseUrl}/chat/completions`, {
+    const response = await fetchWithTimeout(`${config.llm.baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -49,14 +56,17 @@ export async function generateChatCompletion(
         messages: request.messages,
         temperature: request.temperature ?? 0.2,
         max_tokens: request.maxTokens ?? 800,
+        ...(request.json ? { response_format: { type: 'json_object' } } : {}),
       }),
     });
 
-    const payload = (await response.json()) as OpenAiChatCompletionResponse;
+    const payload = await readJsonPayload<OpenAiChatCompletionResponse>(response);
 
     if (!response.ok) {
-      lastError = new Error(
-        payload.error?.message || `LLM request failed with status ${response.status}`
+      lastError = new AiIntegrationError(
+        sanitizeProviderMessage(payload.error?.message || `LLM request failed with status ${response.status}`),
+        response.status === 429 ? 429 : 502,
+        'AI_LLM_REQUEST_FAILED'
       );
       const shouldRotate =
         i < keys.length - 1 && (response.status === 429 || response.status === 401 || response.status === 403);
@@ -68,7 +78,7 @@ export async function generateChatCompletion(
 
     const content = payload.choices?.[0]?.message?.content?.trim();
     if (!content) {
-      throw new Error('LLM returned an empty completion');
+      throw new AiIntegrationError('LLM returned an empty completion', 502, 'AI_LLM_EMPTY_RESPONSE');
     }
 
     return {
@@ -78,7 +88,7 @@ export async function generateChatCompletion(
     };
   }
 
-  throw lastError ?? new Error('LLM request failed for all configured API keys');
+  throw lastError ?? new AiIntegrationError('LLM request failed for all configured API keys', 502, 'AI_LLM_REQUEST_FAILED');
 }
 
 export async function checkLlmConnectivity(): Promise<{ ok: true; model: string }> {

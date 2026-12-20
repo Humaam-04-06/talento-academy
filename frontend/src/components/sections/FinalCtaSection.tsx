@@ -17,7 +17,7 @@ export function FinalCtaSection() {
             to="/register"
             className="mt-8 inline-flex h-12 items-center rounded-full bg-lime px-6 font-semibold text-matte"
           >
-            Join Talento Academy
+            Register
           </Link>
         </div>
       </Container>

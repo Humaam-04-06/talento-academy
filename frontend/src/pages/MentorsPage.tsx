@@ -16,7 +16,7 @@ export function MentorsPage() {
       <PageHero
         eyebrow="Mentors"
         title="Guidance from published mentor profiles"
-        description="Official mentor information will appear here after it is published. Demo profiles are labeled and are not academy staff listings."
+        description="Approved public mentor profiles appear here after they are published. Private teacher account data is not shown."
       />
       <Container className="py-12 md:py-16">
         {mentorsQuery.isLoading ? <Skeleton className="h-56" /> : null}

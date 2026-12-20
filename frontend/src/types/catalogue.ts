@@ -12,6 +12,7 @@ export interface Course {
   outcomes: string[];
   prerequisites: string[];
   isPublished?: boolean;
+  admissionOpen?: boolean;
   demo?: boolean;
 }
 

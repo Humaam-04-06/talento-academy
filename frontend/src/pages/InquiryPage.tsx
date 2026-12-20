@@ -69,9 +69,9 @@ export function InquiryPage() {
   return (
     <div>
       <PageHero
-        eyebrow="Admissions"
-        title="Send an inquiry"
-        description="Share a learning goal with Talento Academy. The form submits to the inquiry service and will report clearly if that service is unavailable."
+        eyebrow="Contact"
+        title="Contact Talento Academy"
+        description="Send a message with your name, email, and learning goal. The form uses the academy inquiry service and will report clearly if that service is unavailable."
       />
       <Container className="max-w-2xl py-12 md:py-16">
         {submitted ? (

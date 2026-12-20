@@ -26,7 +26,7 @@ export function Footer() {
               Login
             </Link>
             <Link to="/register" className="hover:text-warm">
-              Join Academy
+              Register
             </Link>
           </div>
         </div>
@@ -42,8 +42,8 @@ export function Footer() {
             <Link to="/mentors" className="hover:text-warm">
               Mentors
             </Link>
-            <Link to="/inquiry" className="hover:text-warm">
-              Inquiry
+            <Link to="/contact" className="hover:text-warm">
+              Contact
             </Link>
           </div>
         </div>

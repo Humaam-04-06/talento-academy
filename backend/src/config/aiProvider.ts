@@ -19,6 +19,7 @@ export interface EmbeddingProviderConfig {
   apiKeys: string[];
   model: string;
   baseUrl: string;
+  dimensions: number;
 }
 
 export interface PineconeProviderConfig {
@@ -26,6 +27,7 @@ export interface PineconeProviderConfig {
   indexName: string;
   indexHost: string;
   namespace: string;
+  publicNamespace: string;
 }
 
 export interface AiProviderConfig {
@@ -83,6 +85,11 @@ export function getAiProviderConfig(): AiProviderConfig {
       ? 'https://generativelanguage.googleapis.com/v1beta/openai'
       : 'https://api.openai.com/v1';
 
+  const dimensions = Number(readOptional('AI_EMBEDDING_DIMENSIONS') || '1024');
+  if (!Number.isInteger(dimensions) || dimensions <= 0) {
+    throw new Error('AI_EMBEDDING_DIMENSIONS must be a positive integer that matches the Pinecone index.');
+  }
+
   return Object.freeze({
     llm: {
       provider: llmProvider,
@@ -101,12 +108,14 @@ export function getAiProviderConfig(): AiProviderConfig {
         readOptional('AI_EMBEDDING_MODEL') ||
         (embeddingProvider === 'gemini' ? 'text-embedding-004' : 'text-embedding-3-small'),
       baseUrl: readOptional('AI_EMBEDDING_BASE_URL') || defaultEmbeddingBaseUrl,
+      dimensions,
     },
     pinecone: {
       apiKey: readRequired('PINECONE_API_KEY'),
       indexName: readRequired('PINECONE_INDEX'),
       indexHost: readRequired('PINECONE_INDEX_HOST'),
       namespace: readOptional('PINECONE_NAMESPACE') || 'academy',
+      publicNamespace: readOptional('PINECONE_PUBLIC_NAMESPACE') || 'public-faq',
     },
   });
 }
@@ -117,5 +126,29 @@ export function isAiProviderConfigured(): boolean {
     return true;
   } catch {
     return false;
+  }
+}
+
+export function getAiProviderStatus(): {
+  configured: boolean;
+  llmProvider: string | null;
+  embeddingProvider: string | null;
+  embeddingDimensions: number | null;
+} {
+  try {
+    const config = getAiProviderConfig();
+    return {
+      configured: true,
+      llmProvider: config.llm.provider,
+      embeddingProvider: config.embeddings.provider,
+      embeddingDimensions: config.embeddings.dimensions,
+    };
+  } catch {
+    return {
+      configured: false,
+      llmProvider: null,
+      embeddingProvider: null,
+      embeddingDimensions: null,
+    };
   }
 }

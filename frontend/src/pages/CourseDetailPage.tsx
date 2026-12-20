@@ -103,8 +103,11 @@ export function CourseDetailPage() {
               : 'Register as a student or send an inquiry about this program.'}
           </p>
           <div className="mt-6 grid gap-3">
-            <Link to="/register" className="inline-flex h-12 items-center justify-center rounded-full bg-lime font-semibold text-matte">
-              Join Academy
+            <Link
+              to={course.demo ? '/register' : `/register?courseId=${course.id}`}
+              className="inline-flex h-12 items-center justify-center rounded-full bg-lime font-semibold text-matte"
+            >
+              Register / Apply
             </Link>
             <Link to="/inquiry" className="inline-flex h-12 items-center justify-center rounded-full border border-line font-semibold">
               Send an inquiry

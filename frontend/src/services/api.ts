@@ -57,15 +57,16 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
     throw new ApiError('Academy server is not available on this deployment.', 0, 'API_UNAVAILABLE');
   }
 
+  const isFormData = typeof FormData !== 'undefined' && init?.body instanceof FormData;
   let response: Response;
 
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
       headers: {
-        'Content-Type': 'application/json',
+        ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
         ...(init?.headers ?? {}),
       },
-      ...init,
     });
   } catch {
     throw new ApiError('Unable to reach the academy server. Please try again shortly.', 0, 'NETWORK_ERROR');

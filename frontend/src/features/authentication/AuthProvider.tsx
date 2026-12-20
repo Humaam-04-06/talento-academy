@@ -17,8 +17,8 @@ interface AuthContextValue {
   user: AuthUser | null;
   token: string | null;
   isAuthenticated: boolean;
-  login: (payload: LoginPayload, remember: boolean) => Promise<void>;
-  register: (payload: RegisterPayload, remember?: boolean) => Promise<void>;
+  login: (payload: LoginPayload, remember: boolean) => Promise<AuthUser>;
+  register: (payload: RegisterPayload, remember?: boolean) => Promise<AuthUser>;
   logout: () => void;
 }
 
@@ -60,12 +60,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const result = await loginRequest(payload);
     persistAuth(result.user, result.token, remember);
     setAuth({ user: result.user, token: result.token });
+    return result.user;
   }, []);
 
   const register = useCallback(async (payload: RegisterPayload, remember = true) => {
     const result = await registerRequest(payload);
     persistAuth(result.user, result.token, remember);
     setAuth({ user: result.user, token: result.token });
+    return result.user;
   }, []);
 
   const logout = useCallback(() => {

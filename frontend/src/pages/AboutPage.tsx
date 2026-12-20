@@ -47,7 +47,7 @@ export function AboutPage() {
               Explore courses
             </Link>
             <Link to="/register" className="inline-flex h-12 items-center justify-center rounded-full border border-line px-6 font-semibold">
-              Join Academy
+              Register
             </Link>
           </div>
         </div>
