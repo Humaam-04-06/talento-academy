@@ -13,6 +13,7 @@ export interface IWorkshop extends Document {
   };
   format: WorkshopFormat;
   mentor: Types.ObjectId;
+  thumbnail?: string;
   isPublished: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -59,6 +60,11 @@ const workshopSchema = new Schema<IWorkshop>(
       type: Schema.Types.ObjectId,
       ref: 'Mentor',
       required: [true, 'Mentor reference is required'],
+    },
+    thumbnail: {
+      type: String,
+      trim: true,
+      default: '',
     },
     isPublished: {
       type: Boolean,
