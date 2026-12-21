@@ -5,7 +5,7 @@ import { CourseModule } from '../../models/CourseModule.model';
 import { LearningMaterial, MaterialType } from '../../models/LearningMaterial.model';
 import { Lesson } from '../../models/Lesson.model';
 import { AppError } from '../../utils/apiResponse';
-import { syncAcademyLifecycle } from '../lms/lifecycle';
+import { syncAcademyLifecycle } from '../../utils/academyLifecycle';
 
 function ensureValidObjectId(id: string, label: string): void {
   if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -35,9 +35,20 @@ export async function getPublicCourseCurriculum(courseId: string) {
     throw new AppError('Published course not found', 404, 'COURSE_NOT_FOUND');
   }
 
-  const modules = await CourseModule.find({ course: course._id }).sort({ sortOrder: 1 });
-  const lessons = await Lesson.find({ course: course._id }).sort({ sortOrder: 1 });
-  const materials = await LearningMaterial.find({ course: course._id }).sort({ createdAt: 1 });
+  const modules = await CourseModule.find({ course: course._id, isPublished: true }).sort({
+    sortOrder: 1,
+  });
+  const moduleIds = modules.map((mod) => mod._id);
+  const lessons = await Lesson.find({
+    course: course._id,
+    module: { $in: moduleIds },
+    isPublished: true,
+  }).sort({ sortOrder: 1 });
+  const lessonIds = lessons.map((lesson) => lesson._id);
+  const materials = await LearningMaterial.find({
+    course: course._id,
+    lesson: { $in: lessonIds },
+  }).sort({ createdAt: 1 });
 
   return { course, modules, lessons, materials };
 }
@@ -54,9 +65,20 @@ export async function getAdminCourseCurriculum(courseId: string) {
     throw new AppError('Course not found', 404, 'COURSE_NOT_FOUND');
   }
 
-  const modules = await CourseModule.find({ course: course._id }).sort({ sortOrder: 1 });
-  const lessons = await Lesson.find({ course: course._id }).sort({ sortOrder: 1 });
-  const materials = await LearningMaterial.find({ course: course._id }).sort({ createdAt: 1 });
+  const modules = await CourseModule.find({ course: course._id, isPublished: true }).sort({
+    sortOrder: 1,
+  });
+  const moduleIds = modules.map((mod) => mod._id);
+  const lessons = await Lesson.find({
+    course: course._id,
+    module: { $in: moduleIds },
+    isPublished: true,
+  }).sort({ sortOrder: 1 });
+  const lessonIds = lessons.map((lesson) => lesson._id);
+  const materials = await LearningMaterial.find({
+    course: course._id,
+    lesson: { $in: lessonIds },
+  }).sort({ createdAt: 1 });
 
   return { course, modules, lessons, materials };
 }
@@ -271,6 +293,70 @@ export async function createLearningMaterial(
     url: input.url.trim(),
     fileKey: input.fileKey?.trim() || undefined,
   });
+}
+
+export async function reorderCourseModules(
+  courseId: string,
+  items: Array<{ id: string; sortOrder: number }>
+) {
+  ensureValidObjectId(courseId, 'course');
+  if (!Array.isArray(items) || items.length === 0) {
+    throw new AppError('items array is required for reordering', 400, 'VALIDATION_ERROR');
+  }
+  const course = await Course.findById(courseId);
+  if (!course) {
+    throw new AppError('Course not found', 404, 'COURSE_NOT_FOUND');
+  }
+
+  for (const item of items) {
+    ensureValidObjectId(item.id, 'module');
+    if (typeof item.sortOrder !== 'number' || item.sortOrder < 0) {
+      throw new AppError('Each item must have a non-negative numeric sortOrder', 400, 'VALIDATION_ERROR');
+    }
+  }
+
+  await CourseModule.bulkWrite(
+    items.map((item) => ({
+      updateOne: {
+        filter: { _id: item.id, course: course._id },
+        update: { $set: { sortOrder: item.sortOrder } },
+      },
+    }))
+  );
+
+  return CourseModule.find({ course: course._id }).sort({ sortOrder: 1 });
+}
+
+export async function reorderModuleLessons(
+  moduleId: string,
+  items: Array<{ id: string; sortOrder: number }>
+) {
+  ensureValidObjectId(moduleId, 'module');
+  if (!Array.isArray(items) || items.length === 0) {
+    throw new AppError('items array is required for reordering', 400, 'VALIDATION_ERROR');
+  }
+  const mod = await CourseModule.findById(moduleId);
+  if (!mod) {
+    throw new AppError('Course module not found', 404, 'MODULE_NOT_FOUND');
+  }
+
+  for (const item of items) {
+    ensureValidObjectId(item.id, 'lesson');
+    if (typeof item.sortOrder !== 'number' || item.sortOrder < 0) {
+      throw new AppError('Each item must have a non-negative numeric sortOrder', 400, 'VALIDATION_ERROR');
+    }
+  }
+
+  await Lesson.bulkWrite(
+    items.map((item) => ({
+      updateOne: {
+        filter: { _id: item.id, module: mod._id },
+        update: { $set: { sortOrder: item.sortOrder } },
+      },
+    }))
+  );
+
+  return Lesson.find({ module: mod._id }).sort({ sortOrder: 1 });
 }
 
 export async function updateLearningMaterial(materialId: string, updates: Record<string, unknown>) {

@@ -1,0 +1,332 @@
+openapi: 3.0.3
+info:
+  title: Talento Academy Backend API
+  version: 1.0.0
+  description: Core LMS, Auth, Admissions, Curriculum, Batches, Enrollments, and Assignments API.
+servers:
+  - url: https://api.minhafragrances.pk
+    description: Production (Vercel)
+  - url: http://localhost:5000
+    description: Local development
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    SuccessEnvelope:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        data: {}
+    ErrorEnvelope:
+      type: object
+      properties:
+        success: { type: boolean, example: false }
+        error:
+          type: object
+          properties:
+            message: { type: string }
+            code: { type: string }
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200': { description: Server is healthy }
+  /api/auth/register:
+    post:
+      summary: Student registration (always forces role=student)
+      responses:
+        '201': { description: Student created with JWT }
+  /api/auth/login:
+    post:
+      summary: Shared login for student, teacher, admin
+      responses:
+        '200': { description: Authenticated with JWT }
+        '403': { description: Pending invite or inactive account }
+  /api/auth/teachers/invite:
+    post:
+      summary: Admin invites a teacher (one-time expiring token)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201': { description: Invitation created with token and expiry }
+        '403': { description: Admin role required }
+  /api/auth/teachers/accept-invite:
+    post:
+      summary: Teacher accepts one-time invite and sets own password
+      responses:
+        '200': { description: Account activated with JWT }
+        '409': { description: Token already used }
+  /api/courses/public:
+    get:
+      summary: List published and admission-open courses
+      responses:
+        '200': { description: Public courses list }
+  /api/courses/public/{courseId}:
+    get:
+      summary: Get published course with only published modules/lessons
+      parameters:
+        - { in: path, name: courseId, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Published curriculum }
+  /api/courses:
+    get:
+      summary: List all courses (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: All courses } }
+    post:
+      summary: Create course (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '201': { description: Course created } }
+  /api/courses/{courseId}:
+    get:
+      summary: Get full course curriculum (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Course detail } }
+    patch:
+      summary: Update course (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Course updated } }
+  /api/courses/{courseId}/publish:
+    patch:
+      summary: Publish course (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Course published } }
+  /api/courses/{courseId}/close:
+    patch:
+      summary: Close course admissions (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Course closed } }
+  /api/courses/{courseId}/archive:
+    patch:
+      summary: Archive course (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Course archived } }
+  /api/courses/{courseId}/modules/reorder:
+    patch:
+      summary: Bulk reorder course modules (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id: { type: string }
+                      sortOrder: { type: number }
+      responses: { '200': { description: Modules reordered } }
+  /api/courses/{courseId}/modules:
+    post:
+      summary: Create course module (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '201': { description: Module created } }
+  /api/courses/modules/{moduleId}/lessons/reorder:
+    patch:
+      summary: Bulk reorder module lessons (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Lessons reordered } }
+  /api/courses/modules/{moduleId}/lessons:
+    post:
+      summary: Create lesson in module (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '201': { description: Lesson created } }
+  /api/courses/lessons/{lessonId}/materials:
+    post:
+      summary: Add learning material to lesson (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '201': { description: Material created } }
+  /api/teachers:
+    get:
+      summary: List all teachers with profiles and assignments (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Teachers list } }
+  /api/teachers/{teacherId}:
+    get:
+      summary: Get single teacher profile and assignments (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Teacher detail } }
+    patch:
+      summary: Update teacher profile or status (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Teacher updated } }
+  /api/teachers/{teacherId}/deactivate:
+    patch:
+      summary: Deactivate teacher account (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Teacher deactivated } }
+  /api/course-assignments:
+    get:
+      summary: List active course-teacher assignments (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Assignments list } }
+    post:
+      summary: Assign teacher to course and optional batch (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [courseId, teacherId]
+              properties:
+                courseId: { type: string }
+                teacherId: { type: string }
+                batchId: { type: string }
+      responses: { '201': { description: Teacher assigned } }
+  /api/course-assignments/course/{courseId}:
+    get:
+      summary: List teacher assignments for a course (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Course assignments } }
+  /api/course-assignments/teacher/{teacherId}:
+    get:
+      summary: List course assignments for a teacher (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Teacher assignments } }
+  /api/course-assignments/{assignmentId}:
+    delete:
+      summary: Unassign teacher from course/batch (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Teacher unassigned } }
+  /api/batches:
+    get:
+      summary: List batches (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Batches list } }
+    post:
+      summary: Create batch under a course (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '201': { description: Batch created } }
+  /api/batches/{batchId}:
+    get:
+      summary: Get single batch (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Batch detail } }
+    patch:
+      summary: Update batch schedule, capacity, teachers, or status (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Batch updated } }
+  /api/admissions:
+    post:
+      summary: Submit student admission (6-step trimmed schema)
+      responses: { '201': { description: PENDING_REVIEW application created } }
+    get:
+      summary: List admission applications (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Applications list } }
+  /api/admissions/{id}/status:
+    patch:
+      summary: Update admission status (admin; approving creates PENDING enrollment only)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Application status updated } }
+  /api/enrollments:
+    get:
+      summary: List enrollments (filter by batchId, studentId, courseId, status) (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Enrollments list } }
+    post:
+      summary: Place APPROVED student into a batch and activate enrollment (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [studentId, courseId, batchId]
+              properties:
+                studentId: { type: string }
+                courseId: { type: string }
+                batchId: { type: string }
+                applicationId: { type: string }
+      responses: { '201': { description: Enrollment activated } }
+  /api/enrollments/{enrollmentId}:
+    patch:
+      summary: Update enrollment batch or status (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Enrollment updated } }
+  /api/assignments:
+    get:
+      summary: List assignments scoped by role
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Assignments list } }
+    post:
+      summary: Create assignment (assigned teacher or admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '201': { description: Assignment created } }
+  /api/assignments/{assignmentId}/submissions:
+    get:
+      summary: List submissions for assignment (student sees own; assigned teacher/admin sees all)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Submissions list } }
+    post:
+      summary: Submit assignment (active enrolled student)
+      security: [{ bearerAuth: [] }]
+      responses: { '201': { description: Submission recorded } }
+  /api/assignments/submissions/{submissionId}/grade:
+    patch:
+      summary: Grade student submission (assigned teacher or admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Submission graded } }
+  /api/workshops:
+    get:
+      summary: List published workshops (public)
+      responses: { '200': { description: Published workshops } }
+    post:
+      summary: Create workshop with optional Cloudinary thumbnail (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, description, schedule, mentor]
+              properties:
+                title: { type: string }
+                description: { type: string }
+                schedule:
+                  type: object
+                  required: [startDate]
+                  properties:
+                    startDate: { type: string, format: date-time }
+                    endDate: { type: string, format: date-time }
+                    timeSlot: { type: string }
+                    timezone: { type: string }
+                format: { type: string, enum: [online, in-person, hybrid] }
+                mentor: { type: string }
+                thumbnail: { type: string, description: Base64 data:image/* (uploaded to Cloudinary) or http(s) URL }
+                isPublished: { type: boolean }
+      responses: { '201': { description: Workshop created } }
+  /api/workshops/admin:
+    get:
+      summary: List all workshops including drafts (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: All workshops } }
+  /api/workshops/{workshopId}:
+    get:
+      summary: Get single workshop (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Workshop detail } }
+    patch:
+      summary: Update workshop including thumbnail (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Workshop updated } }
+    delete:
+      summary: Delete workshop (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Workshop deleted } }
+  /api/workshops/{workshopId}/publish:
+    patch:
+      summary: Publish or unpublish workshop (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Workshop publish state updated } }

@@ -1,5 +1,5 @@
-import { Batch, type BatchStatus } from '../../models/Batch.model';
-import { Course } from '../../models/Course.model';
+import { Batch, type BatchStatus } from '../models/Batch.model';
+import { Course } from '../models/Course.model';
 
 const CANCELLED: BatchStatus[] = ['CANCELLED'];
 
@@ -63,7 +63,9 @@ export async function refreshCourseAdmission(courseId: string): Promise<void> {
     status: { $ne: 'CANCELLED' },
   }).sort({ 'schedule.startDate': 1 });
 
-  const registering = batches.filter((batch) => batch.status === 'UNDER_REGISTRATION' || batch.status === 'UPCOMING');
+  const registering = batches.filter(
+    (batch) => batch.status === 'UNDER_REGISTRATION' || batch.status === 'UPCOMING'
+  );
   if (registering.length > 0) {
     const startDate = registering[0].schedule?.startDate;
     if (startDate) {
@@ -79,7 +81,10 @@ export async function refreshCourseAdmission(courseId: string): Promise<void> {
         $set: {
           isPublished: true,
           admissionOpen: false,
-          status: course.status === 'PUBLISHED' || course.status === 'CLOSED' ? 'CLOSED' : course.status,
+          status:
+            course.status === 'PUBLISHED' || course.status === 'CLOSED'
+              ? 'CLOSED'
+              : course.status,
         },
       }
     );
@@ -104,7 +109,11 @@ export async function syncAcademyLifecycle(force = false): Promise<void> {
       batch.schedule.endDate = fallbackEnd;
       dirty = true;
     }
-    const nextStatus = deriveBatchStatus(batch.schedule?.startDate, batch.schedule?.endDate, batch.status);
+    const nextStatus = deriveBatchStatus(
+      batch.schedule?.startDate,
+      batch.schedule?.endDate,
+      batch.status
+    );
     if (batch.status !== nextStatus) {
       batch.status = nextStatus;
       dirty = true;

@@ -1,22 +1,22 @@
 import bcrypt from 'bcryptjs';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
-import { AcademySettings } from '../src/models/AcademySettings.model';
-import { AdmissionApplication } from '../src/models/AdmissionApplication.model';
-import { Batch } from '../src/models/Batch.model';
-import { Course } from '../src/models/Course.model';
-import { CourseModule } from '../src/models/CourseModule.model';
-import { CourseTeacherAssignment } from '../src/models/CourseTeacherAssignment.model';
-import { Enrollment } from '../src/models/Enrollment.model';
-import { FAQ } from '../src/models/FAQ.model';
-import { LearningMaterial } from '../src/models/LearningMaterial.model';
-import { Lesson } from '../src/models/Lesson.model';
-import { Mentor } from '../src/models/Mentor.model';
-import { Notification } from '../src/models/Notification.model';
-import { StudentProfile } from '../src/models/StudentProfile.model';
-import { TeacherProfile } from '../src/models/TeacherProfile.model';
-import { User } from '../src/models/User.model';
-import { Workshop } from '../src/models/Workshop.model';
+import { AcademySettings } from '../models/AcademySettings.model';
+import { AdmissionApplication } from '../models/AdmissionApplication.model';
+import { Batch } from '../models/Batch.model';
+import { Course } from '../models/Course.model';
+import { CourseModule } from '../models/CourseModule.model';
+import { CourseTeacherAssignment } from '../models/CourseTeacherAssignment.model';
+import { Enrollment } from '../models/Enrollment.model';
+import { FAQ } from '../models/FAQ.model';
+import { LearningMaterial } from '../models/LearningMaterial.model';
+import { Lesson } from '../models/Lesson.model';
+import { Mentor } from '../models/Mentor.model';
+import { Notification } from '../models/Notification.model';
+import { StudentProfile } from '../models/StudentProfile.model';
+import { TeacherProfile } from '../models/TeacherProfile.model';
+import { User } from '../models/User.model';
+import { Workshop } from '../models/Workshop.model';
 
 dotenv.config();
 
