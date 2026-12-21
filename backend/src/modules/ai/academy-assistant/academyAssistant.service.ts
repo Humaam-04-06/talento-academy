@@ -21,8 +21,31 @@ import {
   AssistantConfidence,
 } from './academyAssistant.types';
 
+const ASSISTANT_STYLE_RULES = [
+  'You are the personal Talento Academy Assistant chatting with one authenticated student.',
+  'Always use that student\'s name and authorized records from studentContext, including enrollments, assignments, quizzes, progress, and admissions.',
+  'Match the student\'s tone.',
+  'If the student greets you, thanks you, or makes small talk, reply in a short natural conversation. Do not add headings, diagrams, code, or a full course dump unless they asked for it.',
+  'If the student asks an academy or study question, explain it clearly and in useful detail with their own records.',
+  'If the question is about code, programming, or a technical concept, include a clear explanation and a fenced code example when it helps.',
+  'Include a fenced mermaid diagram only when the student asks for a process, steps, architecture, or flow, or when a diagram is genuinely needed for a multi-step explanation.',
+  'Never add a diagram to a greeting or casual chat.',
+  'Use only the provided authorized context. Never mention other students, private teacher data, admin settings, fees, or policies that are not in the context.',
+  'If the answer is not supported, say so.',
+].join(' ');
+
+function isCasualMessage(message: string): boolean {
+  const text = message.trim().toLowerCase();
+  return text.length <= 48 && /^(hi+|hello+|hey+|salam|assalamu? ?alaikum|thanks|thank you|ok|okay|yo)\b/.test(text);
+}
+
+function stripCasualDiagrams(answer: string, message: string): string {
+  if (!isCasualMessage(message)) return answer;
+  return answer.replace(/```mermaid[\s\S]*?```/gi, '').replace(/\n{3,}/g, '\n\n').trim();
+}
+
 function validateRequest(input: AcademyAssistantRequest): void {
-  if (!input.message || typeof input.message !== 'string' || input.message.trim().length < 4) {
+  if (!input.message || typeof input.message !== 'string' || input.message.trim().length < 2) {
     throw new AppError('A question is required', 400, 'AI_ASSISTANT_INVALID_INPUT');
   }
   if (input.language && input.language !== 'en' && input.language !== 'ur') {
@@ -158,13 +181,13 @@ export async function answerAcademyAssistant(
   try {
     const completion = await generateChatCompletion({
       json: true,
-      temperature: 0.1,
-      maxTokens: 1600,
+      temperature: 0.3,
+      maxTokens: 2400,
       messages: [
         {
           role: 'system',
           content:
-            'You are the personal Talento Academy Assistant for one authenticated student. Use only the provided authorized context. Never mention other students, private teacher data, admin settings, fees, or policies that are not in the context. If the answer is not supported, say so and set escalate true. Return one JSON object only, with no surrounding markdown fence. Put Markdown only inside the answer string, including headings, lists, and a mermaid diagram when a process is clearer as a flow. JSON keys: answer, grounded, confidence, escalate, sources, suggestedActions.',
+            `${ASSISTANT_STYLE_RULES} If the answer is not supported, set escalate true. Return one JSON object only, with no surrounding markdown fence. Put Markdown only inside the answer string. JSON keys: answer, grounded, confidence, escalate, sources, suggestedActions.`,
         },
         {
           role: 'user',
@@ -194,8 +217,10 @@ export async function answerAcademyAssistant(
     return {
       conversationId,
       answer:
-        asMarkdown(parsed.answer) ||
-        'I could not find an approved academy source for that question.',
+        stripCasualDiagrams(
+          asMarkdown(parsed.answer) || 'I could not find an approved academy source for that question.',
+          input.message
+        ),
       language,
       grounded: Boolean(parsed.grounded) && sources.length > 0,
       confidence,
@@ -324,14 +349,14 @@ export async function streamAcademyAssistant(
 
   try {
     const streamed = await collectMarkdownStream({
-      temperature: 0.1,
-      maxTokens: 1600,
+      temperature: 0.3,
+      maxTokens: 2400,
       onToken,
       messages: [
         {
           role: 'system',
           content:
-            `You are the personal Talento Academy Assistant for one authenticated student. Use only the provided authorized context. Never mention other students, private teacher data, admin settings, fees, or policies that are not in the context. If the answer is not supported, say so. Write the answer as Markdown only, including headings, lists, and a mermaid diagram when a process is clearer as a flow. After the Markdown answer, write a new line with exactly ${AI_META_MARKER} and then one JSON object with keys grounded, confidence, escalate, sources, suggestedActions.`,
+            `${ASSISTANT_STYLE_RULES} Write the answer as Markdown only. After the Markdown answer, write a new line with exactly ${AI_META_MARKER} and then one JSON object with keys grounded, confidence, escalate, sources, suggestedActions.`,
         },
         {
           role: 'user',
@@ -360,8 +385,10 @@ export async function streamAcademyAssistant(
     return {
       conversationId,
       answer:
-        streamed.markdown ||
-        'I could not find an approved academy source for that question.',
+        stripCasualDiagrams(
+          streamed.markdown || 'I could not find an approved academy source for that question.',
+          input.message
+        ),
       language,
       grounded: Boolean(streamed.meta.grounded) && sources.length > 0,
       confidence,

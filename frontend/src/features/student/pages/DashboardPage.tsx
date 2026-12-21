@@ -8,6 +8,8 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuth } from '@/features/authentication/AuthProvider';
 import { fetchMyAdmissions } from '@/services/admissionApi';
 import { fetchMyEnrollments, fetchMyStudentProfile } from '@/services/enrollmentApi';
+import { fetchQuizzes } from '@/services/quizApi';
+import { liveQueryOptions } from '@/utils/liveQuery';
 import { studentCourseStatusLabel } from '@/utils/statusLabels';
 
 export function StudentDashboardPage() {
@@ -15,6 +17,12 @@ export function StudentDashboardPage() {
   const admissionsQuery = useQuery({ queryKey: ['admission-me'], queryFn: () => fetchMyAdmissions(token) });
   const enrollmentsQuery = useQuery({ queryKey: ['student-enrollments'], queryFn: () => fetchMyEnrollments(token) });
   const profileQuery = useQuery({ queryKey: ['student-profile'], queryFn: () => fetchMyStudentProfile(token) });
+  const quizzesQuery = useQuery({
+    queryKey: ['student-quizzes'],
+    queryFn: () => fetchQuizzes(token),
+    enabled: Boolean(token),
+    ...liveQueryOptions,
+  });
   const loading = admissionsQuery.isLoading || enrollmentsQuery.isLoading || profileQuery.isLoading;
   const failed = admissionsQuery.isError || enrollmentsQuery.isError || profileQuery.isError;
   const enrollments = enrollmentsQuery.data ?? [];
@@ -62,6 +70,38 @@ export function StudentDashboardPage() {
               <p className="mt-2 text-sm text-muted">Practice interview questions with structured feedback.</p>
             </Link>
           </div>
+          <section className="mt-8 rounded-[28px] border border-line bg-charcoal p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-2xl">Incoming quizzes</h2>
+                <p className="mt-1 text-sm text-muted">Published teacher quizzes appear here automatically. Open one to start and complete it.</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="rounded-full border border-lime/40 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-lime">
+                  Live
+                </span>
+                <Link to="/student/quiz" className="text-sm text-lime">
+                  Open quizzes
+                </Link>
+              </div>
+            </div>
+            {quizzesQuery.isError ? <p className="mt-4 text-sm text-muted">Quiz updates will appear after the academy server responds.</p> : null}
+            <div className="mt-4 grid gap-3">
+              {(quizzesQuery.data ?? []).map((quiz) => (
+                <Link key={quiz.id} to="/student/quiz" className="rounded-2xl border border-line px-4 py-3">
+                  <p className="font-semibold">{quiz.title}</p>
+                  <p className="text-sm text-muted">
+                    {typeof quiz.course === 'object' ? quiz.course?.title : 'Course'} · {quiz.questions.length} MCQs
+                    {quiz.timeLimitMinutes ? ` · ${quiz.timeLimitMinutes} min` : ''}
+                    {quiz.attemptStatus && quiz.attemptStatus !== 'NOT_STARTED' ? ` · ${quiz.attemptStatus === 'CANCELLED' ? 'Cancelled' : quiz.attemptStatus === 'IN_PROGRESS' ? 'In progress' : 'Completed'}` : ''}
+                  </p>
+                </Link>
+              ))}
+              {!quizzesQuery.isLoading && (quizzesQuery.data?.length ?? 0) === 0 ? (
+                <p className="text-sm text-muted">No teacher quiz has been published for your courses yet.</p>
+              ) : null}
+            </div>
+          </section>
           <section className="mt-8 rounded-[28px] border border-line bg-charcoal p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>

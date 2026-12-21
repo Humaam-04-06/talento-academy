@@ -19,7 +19,8 @@ export interface IQuizAttempt extends Document {
   quiz: Types.ObjectId;
   student: Types.ObjectId;
   attemptNumber: number;
-  status: 'IN_PROGRESS' | 'SUBMITTED' | 'GRADED';
+  status: 'IN_PROGRESS' | 'SUBMITTED' | 'GRADED' | 'CANCELLED';
+  warningCount: number;
   questionSnapshots: IQuizQuestionSnapshot[];
   answers: IQuizAttemptAnswer[];
   startedAt: Date;
@@ -35,9 +36,10 @@ const quizAttemptSchema = new Schema<IQuizAttempt>(
     attemptNumber: { type: Number, required: true, min: 1, default: 1 },
     status: {
       type: String,
-      enum: ['IN_PROGRESS', 'SUBMITTED', 'GRADED'],
+      enum: ['IN_PROGRESS', 'SUBMITTED', 'GRADED', 'CANCELLED'],
       default: 'IN_PROGRESS',
     },
+    warningCount: { type: Number, min: 0, max: 3, default: 0 },
     questionSnapshots: [
       {
         questionId: { type: Schema.Types.ObjectId, ref: 'QuizQuestion', required: true },

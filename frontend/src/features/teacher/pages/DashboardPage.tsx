@@ -3,12 +3,15 @@ import { BookOpen, ClipboardList, Layers3, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/dashboard/PageHeader';
 import { StatCard } from '@/components/dashboard/StatCard';
+import { DataTable } from '@/components/ui/DataTable';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuth } from '@/features/authentication/AuthProvider';
 import { fetchAssignments } from '@/services/assignmentApi';
+import { fetchTeacherQuizResults, type TeacherQuizResult } from '@/services/quizApi';
 import { fetchMyTeacherBatches, fetchMyTeacherCourses, fetchMyTeacherStudents } from '@/services/teacherApi';
 import { formatDateTime } from '@/utils/datetime';
+import { liveQueryOptions } from '@/utils/liveQuery';
 import { batchStatusLabel } from '@/utils/statusLabels';
 
 export function TeacherDashboardPage() {
@@ -17,6 +20,12 @@ export function TeacherDashboardPage() {
   const batchesQuery = useQuery({ queryKey: ['teacher-batches'], queryFn: () => fetchMyTeacherBatches(token) });
   const studentsQuery = useQuery({ queryKey: ['teacher-students'], queryFn: () => fetchMyTeacherStudents(token) });
   const assignmentsQuery = useQuery({ queryKey: ['teacher-assignments'], queryFn: () => fetchAssignments(token) });
+  const resultsQuery = useQuery({
+    queryKey: ['teacher-quiz-results'],
+    queryFn: () => fetchTeacherQuizResults(token),
+    enabled: Boolean(token),
+    ...liveQueryOptions,
+  });
   const loading = coursesQuery.isLoading || batchesQuery.isLoading || studentsQuery.isLoading || assignmentsQuery.isLoading;
   const failed = coursesQuery.isError || batchesQuery.isError || studentsQuery.isError || assignmentsQuery.isError;
   const upcomingAssignments = (assignmentsQuery.data ?? []).slice(0, 5);
@@ -55,6 +64,41 @@ export function TeacherDashboardPage() {
               icon={<ClipboardList className="h-5 w-5 text-lime" />}
             />
           </div>
+          <section className="mt-8 rounded-[28px] border border-line bg-charcoal p-5">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-2xl">Quiz results</h2>
+                <p className="mt-1 text-sm text-muted">Student quiz scores arrive here as soon as a quiz is completed.</p>
+              </div>
+              <Link to="/teacher/quizzes" className="text-sm text-lime">
+                Manage quizzes
+              </Link>
+            </div>
+            {resultsQuery.isError ? <p className="text-sm text-muted">Quiz results appear after the academy server responds.</p> : null}
+            {resultsQuery.isLoading ? <Skeleton className="h-32" /> : null}
+            {resultsQuery.data ? (
+              <DataTable
+                rows={resultsQuery.data.slice(0, 8)}
+                rowKey={(row: TeacherQuizResult) => row.id}
+                emptyTitle="No quiz results yet"
+                emptyDescription="Scores appear here after a student completes one of your published quizzes."
+                columns={[
+                  { key: 'student', header: 'Student', render: (row) => <span className="font-semibold">{row.studentName}</span> },
+                  { key: 'quiz', header: 'Quiz', render: (row) => row.quizTitle },
+                  { key: 'course', header: 'Course', render: (row) => row.courseTitle },
+                  { key: 'score', header: 'Score', className: 'whitespace-nowrap', render: (row) => `${row.score}/${row.totalPoints}` },
+                  { key: 'percentage', header: 'Percentage', className: 'whitespace-nowrap', render: (row) => `${row.percentage}%` },
+                  {
+                    key: 'status',
+                    header: 'Result',
+                    className: 'whitespace-nowrap',
+                    render: (row) => (row.passed ? 'Passed' : 'Needs practice'),
+                  },
+                  { key: 'submitted', header: 'Submitted', className: 'whitespace-nowrap', render: (row) => formatDateTime(row.submittedAt) },
+                ]}
+              />
+            ) : null}
+          </section>
           <div className="mt-8 grid gap-4 lg:grid-cols-2">
             <section className="rounded-[28px] border border-line bg-charcoal p-5">
               <div className="mb-4 flex items-center justify-between">

@@ -1,74 +1,74 @@
 Health Check
-http://localhost:5000/health
+https://api.minhafragrances.pk/health
 
 Student Register
-POST http://localhost:5000/api/auth/register
+POST https://api.minhafragrances.pk/api/auth/register
 
 Login (Student / Teacher / Admin)
-POST http://localhost:5000/api/auth/login
+POST https://api.minhafragrances.pk/api/auth/login
 
 Admin Invite Teacher
-POST http://localhost:5000/api/auth/teachers/invite
+POST https://api.minhafragrances.pk/api/auth/teachers/invite
 
 Teacher Accept Invite
-POST http://localhost:5000/api/auth/teachers/accept-invite
+POST https://api.minhafragrances.pk/api/auth/teachers/accept-invite
 
 Submit Student Admission
-POST http://localhost:5000/api/admissions
+POST https://api.minhafragrances.pk/api/admissions
 
 List Admission Applications (Admin)
-GET http://localhost:5000/api/admissions
+GET https://api.minhafragrances.pk/api/admissions
 
 Get Single Admission Application (Admin)
-GET http://localhost:5000/api/admissions/:id
+GET https://api.minhafragrances.pk/api/admissions/:id
 
 Update Admission Status (Admin)
-PATCH http://localhost:5000/api/admissions/:id/status
+PATCH https://api.minhafragrances.pk/api/admissions/:id/status
 
 List Public Published Courses
-GET http://localhost:5000/api/courses/public
+GET https://api.minhafragrances.pk/api/courses/public
 
 Get Public Course Curriculum
-GET http://localhost:5000/api/courses/public/:courseId
+GET https://api.minhafragrances.pk/api/courses/public/:courseId
 
 List All Courses (Admin)
-GET http://localhost:5000/api/courses
+GET https://api.minhafragrances.pk/api/courses
 
 Create Course (Admin)
-POST http://localhost:5000/api/courses
+POST https://api.minhafragrances.pk/api/courses
 
 Update Course (Admin)
-PATCH http://localhost:5000/api/courses/:courseId
+PATCH https://api.minhafragrances.pk/api/courses/:courseId
 
 Publish Course (Admin)
-PATCH http://localhost:5000/api/courses/:courseId/publish
+PATCH https://api.minhafragrances.pk/api/courses/:courseId/publish
 
 Close Course Admissions (Admin)
-PATCH http://localhost:5000/api/courses/:courseId/close
+PATCH https://api.minhafragrances.pk/api/courses/:courseId/close
 
 Archive Course (Admin)
-PATCH http://localhost:5000/api/courses/:courseId/archive
+PATCH https://api.minhafragrances.pk/api/courses/:courseId/archive
 
 Create Course Module (Admin)
-POST http://localhost:5000/api/courses/:courseId/modules
+POST https://api.minhafragrances.pk/api/courses/:courseId/modules
 
 Update Course Module (Admin)
-PATCH http://localhost:5000/api/courses/modules/:moduleId
+PATCH https://api.minhafragrances.pk/api/courses/modules/:moduleId
 
 Create Lesson (Admin)
-POST http://localhost:5000/api/courses/modules/:moduleId/lessons
+POST https://api.minhafragrances.pk/api/courses/modules/:moduleId/lessons
 
 Update Lesson (Admin)
-PATCH http://localhost:5000/api/courses/lessons/:lessonId
+PATCH https://api.minhafragrances.pk/api/courses/lessons/:lessonId
 
 Create Learning Material (Admin)
-POST http://localhost:5000/api/courses/lessons/:lessonId/materials
+POST https://api.minhafragrances.pk/api/courses/lessons/:lessonId/materials
 
 Update Learning Material (Admin)
-PATCH http://localhost:5000/api/courses/materials/:materialId
+PATCH https://api.minhafragrances.pk/api/courses/materials/:materialId
 
 Submit Inquiry
-POST http://localhost:5000/api/inquiries
+POST https://api.minhafragrances.pk/api/inquiries
 
 List Inquiries
-GET http://localhost:5000/api/inquiries
+GET https://api.minhafragrances.pk/api/inquiries

@@ -38,7 +38,7 @@ export function TeacherAcceptInvitePage() {
   return (
     <div>
       <p className="text-sm font-semibold uppercase tracking-[0.18em] text-lime">Teacher account</p>
-      <h2 className="mt-3 font-display text-4xl">Activate your teaching account</h2>
+      <h2 className="mt-3 font-display text-[2rem] leading-tight">Activate your teaching account</h2>
       <p className="mt-3 text-muted">Confirm your details, set a password, and join the teacher dashboard.</p>
       {!token ? <p className="mt-6 text-sm text-red-300">This invitation link is missing or incomplete.</p> : null}
       {inviteQuery.isError ? (

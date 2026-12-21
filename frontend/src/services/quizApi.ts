@@ -17,7 +17,34 @@ export interface QuizRecord {
   isPublished?: boolean;
   passingScorePercent?: number;
   course?: { _id?: string; title?: string } | string;
+  module?: { _id?: string; title?: string } | string;
+  timeLimitMinutes?: number;
+  questionCount?: number;
+  attemptStatus?: 'NOT_STARTED' | 'IN_PROGRESS' | 'SUBMITTED' | 'GRADED' | 'CANCELLED';
+  warningCount?: number;
+  lastResult?: {
+    score: number;
+    totalPoints: number;
+    percentage: number;
+    passed: boolean;
+    cancelled?: boolean;
+  } | null;
   questions: QuizQuestion[];
+  createdAt?: string;
+}
+
+export interface TeacherQuizResult {
+  id: string;
+  quizId: string;
+  quizTitle: string;
+  courseTitle: string;
+  studentName: string;
+  studentEmail: string;
+  score: number;
+  totalPoints: number;
+  percentage: number;
+  passed: boolean;
+  submittedAt: string;
 }
 
 export interface QuizSubmitResult {
@@ -27,6 +54,7 @@ export interface QuizSubmitResult {
   totalPoints: number;
   percentage: number;
   passed: boolean;
+  gradedBy?: string;
   questionResults: Array<{
     questionId: string;
     prompt: string;
@@ -46,13 +74,27 @@ export function fetchQuiz(quizId: string, token?: string | null) {
   return apiRequest<QuizRecord>(`/api/quizzes/${quizId}`, { headers: authHeaders(token) });
 }
 
+export function fetchTeacherQuizResults(token?: string | null) {
+  return apiRequest<TeacherQuizResult[]>('/api/quizzes/results', { headers: authHeaders(token) });
+}
+
+export function fetchTeacherCourseModules(courseId: string, token?: string | null) {
+  return apiRequest<Array<{ id: string; title: string; description?: string }>>(`/api/quizzes/modules/${courseId}`, {
+    headers: authHeaders(token),
+  });
+}
+
 export function createQuiz(
   payload: {
     courseId: string;
+    moduleId: string;
     title: string;
     description?: string;
+    difficulty: string;
+    questionCount: number;
+    timeLimitMinutes: number;
     isPublished?: boolean;
-    questions: Array<{ prompt: string; options: string[]; correctAnswer: string; points?: number }>;
+    questions?: Array<{ prompt: string; options: string[]; correctAnswer: string; points?: number }>;
   },
   token?: string | null
 ) {
@@ -69,6 +111,40 @@ export function updateQuiz(quizId: string, payload: Record<string, unknown>, tok
     headers: authHeaders(token),
     body: JSON.stringify(payload),
   });
+}
+
+export function startQuiz(quizId: string, token?: string | null) {
+  return apiRequest<{
+    attemptId: string;
+    quizId: string;
+    startedAt: string;
+    timeLimitMinutes: number | null;
+    remainingSeconds: number | null;
+    warningCount: number;
+  }>(`/api/quizzes/${quizId}/start`, {
+    method: 'POST',
+    headers: authHeaders(token),
+  });
+}
+
+export function warnQuiz(quizId: string, token?: string | null) {
+  return apiRequest<{ warningCount: number; cancelled: boolean; score?: number; totalPoints?: number; percentage?: number }>(
+    `/api/quizzes/${quizId}/warning`,
+    {
+      method: 'POST',
+      headers: authHeaders(token),
+    }
+  );
+}
+
+export function cancelQuiz(quizId: string, token?: string | null) {
+  return apiRequest<{ cancelled: boolean; warningCount: number; score: number; totalPoints: number; percentage: number }>(
+    `/api/quizzes/${quizId}/cancel`,
+    {
+      method: 'POST',
+      headers: authHeaders(token),
+    }
+  );
 }
 
 export function submitQuiz(

@@ -1,15 +1,16 @@
 import { Eye, EyeOff } from 'lucide-react';
-import { forwardRef, useState, type InputHTMLAttributes } from 'react';
+import { forwardRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { cn } from '@/utils/cn';
 
 interface PasswordFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
   error?: string;
   hint?: string;
+  icon?: ReactNode;
 }
 
 export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
-  function PasswordField({ label, error, hint, id, className, ...props }, ref) {
+  function PasswordField({ label, error, hint, icon, id, className, ...props }, ref) {
     const [visible, setVisible] = useState(false);
     const fieldId = id ?? props.name ?? label.toLowerCase().replace(/\s+/g, '-');
 
@@ -19,6 +20,11 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
           {label}
         </label>
         <div className="relative">
+          {icon ? (
+            <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-muted">
+              {icon}
+            </span>
+          ) : null}
           <input
             ref={ref}
             id={fieldId}
@@ -26,8 +32,9 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
             aria-invalid={Boolean(error)}
             aria-describedby={error ? `${fieldId}-error` : undefined}
             className={cn(
-              'h-12 w-full rounded-2xl border bg-olive/70 px-4 pr-12 text-warm placeholder:text-muted',
-              'transition duration-200 focus:border-lime focus:bg-charcoal',
+              'h-12 w-full rounded-2xl border bg-[#1c1f1a] pr-12 text-warm placeholder:text-muted',
+              'transition duration-200 focus:border-lime focus:bg-[#181b16] focus:shadow-[0_0_0_4px_rgba(200,255,0,0.12)]',
+              icon ? 'pl-11' : 'px-4',
               error ? 'border-red-400' : 'border-line',
               className
             )}

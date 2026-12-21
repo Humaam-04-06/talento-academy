@@ -11,6 +11,7 @@ export interface IQuiz extends Document {
   title: string;
   description?: string;
   timeLimitMinutes?: number;
+  questionCount?: number;
   passingScorePercent: number;
   difficulty: QuizDifficulty;
   source: QuizSource;
@@ -28,6 +29,7 @@ const quizSchema = new Schema<IQuiz>(
     title: { type: String, required: true, trim: true, maxlength: 150 },
     description: { type: String, trim: true, default: '' },
     timeLimitMinutes: { type: Number, min: 1 },
+    questionCount: { type: Number, min: 1, max: 20 },
     passingScorePercent: { type: Number, min: 0, max: 100, default: 60 },
     difficulty: { type: String, enum: ['easy', 'medium', 'hard'], default: 'medium' },
     source: { type: String, enum: ['MANUAL', 'AI_GENERATED'], default: 'MANUAL' },
