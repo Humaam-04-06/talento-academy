@@ -6,7 +6,6 @@ import {
   AdmissionApplication,
   AdmissionStatus,
 } from '../../models/AdmissionApplication.model';
-import { Batch } from '../../models/Batch.model';
 import { Course } from '../../models/Course.model';
 import { Enrollment } from '../../models/Enrollment.model';
 import { StudentProfile } from '../../models/StudentProfile.model';
@@ -165,33 +164,20 @@ export async function updateAdmissionStatus(
   await application.save();
 
   if (status === 'APPROVED') {
-    await StudentProfile.updateOne(
-      { user: application.user },
-      { $set: { enrollmentStatus: 'ENROLLED' } }
-    );
-
-    const batch = await Batch.findOne({
-      course: application.course,
-      status: { $in: ['UNDER_REGISTRATION', 'STARTED', 'UPCOMING', 'ACTIVE'] },
-    }).sort({ createdAt: -1 });
-
-    const enrollment = await Enrollment.findOneAndUpdate(
+    // Approving an admission does NOT auto-activate an enrollment.
+    // Admin places the APPROVED student into a batch via /api/enrollments to activate it.
+    await Enrollment.findOneAndUpdate(
       { student: application.user, course: application.course },
       {
-        $set: {
+        $setOnInsert: {
+          student: application.user,
+          course: application.course,
           application: application._id,
-          batch: batch?._id,
-          status: 'ACTIVE',
-          activatedBy: reviewerId,
-          activatedAt: new Date(),
+          status: 'PENDING',
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
-
-    if (batch && enrollment) {
-      await Batch.updateOne({ _id: batch._id }, { $addToSet: { enrolledStudents: application.user } });
-    }
   }
 
   return application;

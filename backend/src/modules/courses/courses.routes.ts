@@ -16,6 +16,8 @@ import {
   getPublicCourseDetail,
   getPublicCourses,
   publishCourseHandler,
+  reorderLessonsHandler,
+  reorderModulesHandler,
   updateCourseHandler,
   updateLessonHandler,
   updateMaterialHandler,
@@ -38,11 +40,13 @@ router.patch('/:courseId/close', authenticate, authorizeRole('admin'), closeCour
 router.patch('/:courseId/archive', authenticate, authorizeRole('admin'), archiveCourseHandler);
 
 // Admin-only Module CRUD
+router.patch('/:courseId/modules/reorder', authenticate, authorizeRole('admin'), reorderModulesHandler);
 router.post('/:courseId/modules', authenticate, authorizeRole('admin'), createModuleHandler);
 router.patch('/modules/:moduleId', authenticate, authorizeRole('admin'), updateModuleHandler);
 router.delete('/modules/:moduleId', authenticate, authorizeRole('admin'), deleteModuleHandler);
 
 // Admin-only Lesson CRUD
+router.patch('/modules/:moduleId/lessons/reorder', authenticate, authorizeRole('admin'), reorderLessonsHandler);
 router.post('/modules/:moduleId/lessons', authenticate, authorizeRole('admin'), createLessonHandler);
 router.patch('/lessons/:lessonId', authenticate, authorizeRole('admin'), updateLessonHandler);
 router.delete('/lessons/:lessonId', authenticate, authorizeRole('admin'), deleteLessonHandler);
