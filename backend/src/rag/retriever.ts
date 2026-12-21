@@ -12,6 +12,8 @@ export interface KnowledgeRetrievalInput {
   query: string;
   topK?: number;
   minimumScore?: number;
+  studentId?: string;
+  allowedCourseIds?: string[];
 }
 
 export interface RetrievedKnowledgeChunk {
@@ -138,6 +140,9 @@ export async function retrieveKnowledge(
   const approvedSourceIds = [...approvedSourceById.keys()];
   if (approvedSourceIds.length === 0) return { query, chunks: [] };
 
+  const studentScoped = Boolean(input.studentId);
+  const allowedCourseIds = new Set((input.allowedCourseIds ?? []).filter(Boolean));
+
   try {
     const embedding = await embedText(query);
     const vector = embedding?.vector;
@@ -155,9 +160,36 @@ export async function retrieveKnowledge(
     const chunks: RetrievedKnowledgeChunk[] = [];
     for (const match of result.matches) {
       const chunk = validateMatch(match, approvedSourceById);
-      if (chunk && (input.minimumScore === undefined || chunk.score >= input.minimumScore)) {
-        chunks.push(chunk);
+      if (!chunk || (input.minimumScore !== undefined && chunk.score < input.minimumScore)) {
+        continue;
       }
+
+      if (studentScoped) {
+        const metadata = isRecord(match.metadata) ? match.metadata : {};
+        const courseId =
+          typeof metadata.courseId === 'string'
+            ? metadata.courseId
+            : typeof metadata.course === 'string'
+              ? metadata.course
+              : '';
+        const visibility = typeof metadata.visibility === 'string' ? metadata.visibility : '';
+        const ownerId = typeof metadata.studentId === 'string' ? metadata.studentId : '';
+
+        if (ownerId && ownerId !== input.studentId) {
+          continue;
+        }
+        if (visibility === 'private' && ownerId !== input.studentId) {
+          continue;
+        }
+        if (courseId && allowedCourseIds.size > 0 && !allowedCourseIds.has(courseId)) {
+          continue;
+        }
+        if (courseId && allowedCourseIds.size === 0) {
+          continue;
+        }
+      }
+
+      chunks.push(chunk);
     }
     return { query, chunks };
   } catch (error) {

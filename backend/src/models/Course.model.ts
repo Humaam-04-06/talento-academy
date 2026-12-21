@@ -15,6 +15,7 @@ export interface ICourse extends Document {
   prerequisites: string[];
   isPublished: boolean;
   admissionOpen: boolean;
+  admissionDeadline?: Date;
   status: CourseStatus;
   createdAt: Date;
   updatedAt: Date;
@@ -76,6 +77,9 @@ const courseSchema = new Schema<ICourse>(
     admissionOpen: {
       type: Boolean,
       default: false,
+    },
+    admissionDeadline: {
+      type: Date,
     },
     status: {
       type: String,

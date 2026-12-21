@@ -1,6 +1,13 @@
 import mongoose, { Document, Schema, Types } from 'mongoose';
 
-export type BatchStatus = 'UPCOMING' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED';
+export type BatchStatus =
+  | 'UNDER_REGISTRATION'
+  | 'STARTED'
+  | 'ENDED'
+  | 'UPCOMING'
+  | 'ACTIVE'
+  | 'COMPLETED'
+  | 'CANCELLED';
 
 export interface IBatch extends Document {
   course: Types.ObjectId;
@@ -46,8 +53,8 @@ const batchSchema = new Schema<IBatch>(
     capacity: { type: Number, min: 1 },
     status: {
       type: String,
-      enum: ['UPCOMING', 'ACTIVE', 'COMPLETED', 'CANCELLED'],
-      default: 'UPCOMING',
+      enum: ['UNDER_REGISTRATION', 'STARTED', 'ENDED', 'UPCOMING', 'ACTIVE', 'COMPLETED', 'CANCELLED'],
+      default: 'UNDER_REGISTRATION',
     },
   },
   {

@@ -3,14 +3,15 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuth } from '@/features/authentication/AuthProvider';
-import { fetchMyAdmission } from '@/services/admissionApi';
+import { fetchMyAdmissions } from '@/services/admissionApi';
 
 export function AdmissionStatusPage() {
   const { token } = useAuth();
   const admissionQuery = useQuery({
     queryKey: ['admission-me'],
-    queryFn: () => fetchMyAdmission(token),
+    queryFn: () => fetchMyAdmissions(token),
   });
+  const application = admissionQuery.data?.[0];
 
   if (admissionQuery.isLoading) {
     return <Skeleton className="h-48" />;
@@ -28,7 +29,7 @@ export function AdmissionStatusPage() {
     );
   }
 
-  if (!admissionQuery.data?.applicationId) {
+  if (!application?.applicationId) {
     return (
       <EmptyState
         title="No application found"
@@ -40,9 +41,12 @@ export function AdmissionStatusPage() {
   return (
     <div className="rounded-[28px] border border-line bg-charcoal p-6">
       <p className="text-sm font-semibold uppercase tracking-[0.18em] text-lime">Admission</p>
-      <h1 className="mt-3 font-display text-4xl">{admissionQuery.data.applicationId}</h1>
-      <p className="mt-3 text-muted">Status: {admissionQuery.data.status.replaceAll('_', ' ')}</p>
-      <p className="mt-2 text-sm text-muted">Submitted: {new Date(admissionQuery.data.submittedAt).toLocaleString()}</p>
+      <h1 className="mt-3 font-display text-4xl">{application.applicationId}</h1>
+      <p className="mt-3 text-muted">Status: {application.status.replaceAll('_', ' ')}</p>
+      <p className="mt-2 text-sm text-muted">
+        Submitted: {application.createdAt ? new Date(application.createdAt).toLocaleString() : 'Not available'}
+      </p>
+      {application.reviewNotes ? <p className="mt-3 text-sm text-muted">Review notes: {application.reviewNotes}</p> : null}
     </div>
   );
 }

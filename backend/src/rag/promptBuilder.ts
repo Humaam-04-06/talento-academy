@@ -4,6 +4,7 @@ import type { KnowledgeRetrievalResult } from './retriever';
 export interface RagPromptInput {
   question: string;
   retrieval: KnowledgeRetrievalResult;
+  studentScoped?: boolean;
 }
 
 function hasContext(retrieval: KnowledgeRetrievalResult): boolean {
@@ -19,6 +20,9 @@ export function buildRagPrompt(input: RagPromptInput): LlmChatMessage[] {
     hasRetrievedContext
       ? 'If the context does not support a requested claim, say that the approved information provided does not establish it. Keep claims tied to the supplied context.'
       : 'The context is empty. Acknowledge that there is insufficient approved information, and do not make unsupported academy-specific claims.',
+    input.studentScoped
+      ? 'This request is scoped to one authenticated student. Use only that student\'s authorized course materials and records. Never mention other students, private teacher data, grades belonging to anyone else, or admin settings.'
+      : 'This request is not student-scoped. Do not use private student or teacher records.',
   ].join(' ');
 
   return [

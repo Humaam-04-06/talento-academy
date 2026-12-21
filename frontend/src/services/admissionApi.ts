@@ -1,58 +1,110 @@
 import { apiRequest, authHeaders } from '@/services/api';
-import type { AdmissionFiles, AdmissionFormValues, AdmissionSubmissionResult } from '@/features/admissions/types';
+import type {
+  AdmissionFiles,
+  AdmissionFormValues,
+  AdmissionStatus,
+  AdmissionSubmissionResult,
+} from '@/features/admissions/types';
+
+export interface AdminAdmissionRecord {
+  _id?: string;
+  id?: string;
+  applicationId: string;
+  status: AdmissionStatus;
+  reviewNotes?: string;
+  createdAt?: string;
+  course?: { _id?: string; title?: string } | string;
+  user?: { _id?: string; name?: string; email?: string } | string;
+  applicantSnapshot?: {
+    fullName?: string;
+    email?: string;
+    mobile?: string;
+    city?: string;
+    educationLevel?: string;
+    institutionName?: string;
+  };
+}
+
+function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () => reject(new Error('Unable to read the selected file'));
+    reader.readAsDataURL(file);
+  });
+}
 
 export async function submitAdmissionApplication(
   values: AdmissionFormValues,
   files: AdmissionFiles
 ): Promise<AdmissionSubmissionResult> {
-  const payload = new FormData();
-  payload.append('fullName', values.fullName);
-  payload.append('guardianName', values.guardianName);
-  payload.append('dateOfBirth', values.dateOfBirth);
-  payload.append('gender', values.gender);
-  payload.append('countryCode', values.countryCode);
-  payload.append('mobileNumber', values.mobileNumber);
-  payload.append('email', values.email);
-  payload.append('identityNumber', values.identityNumber);
-  payload.append('currentAddress', JSON.stringify(values.currentAddress));
-  payload.append(
-    'permanentAddress',
-    JSON.stringify(values.sameAsCurrent ? values.currentAddress : values.permanentAddress)
-  );
-  payload.append('emergencyName', values.emergencyName);
-  payload.append('emergencyRelationship', values.emergencyRelationship);
-  payload.append('emergencyPhone', values.emergencyPhone);
-  payload.append('highestEducation', values.highestEducation);
-  payload.append('institutionName', values.institutionName);
-  payload.append('qualification', values.qualification);
-  payload.append('boardUniversity', values.boardUniversity);
-  payload.append('passingYear', values.passingYear);
-  payload.append('marksGrade', values.marksGrade);
-  payload.append('occupation', values.occupation);
-  payload.append('priorKnowledge', values.priorKnowledge);
-  payload.append('courseId', values.courseId);
-  payload.append('learningGoals', values.learningGoals);
-  payload.append('preferredMode', values.preferredMode);
-  payload.append('password', values.password);
-  payload.append('termsAccepted', String(values.termsAccepted));
-  payload.append('privacyAccepted', String(values.privacyAccepted));
-  payload.append('marketingConsent', String(values.marketingConsent));
-  payload.append('declarationAccepted', String(values.declarationAccepted));
+  const payload: Record<string, unknown> = {
+    fullName: values.fullName.trim(),
+    mobile: values.mobile.trim(),
+    email: values.email.trim(),
+    city: values.city.trim(),
+    educationLevel: values.educationLevel,
+    institutionName: values.institutionName.trim(),
+    passingYear: Number(values.passingYear),
+    courseId: values.courseId,
+    password: values.password,
+    confirmPassword: values.confirmPassword,
+    consent: values.consent,
+  };
 
-  if (files.photograph) payload.append('photograph', files.photograph);
-  if (files.identityDocument) payload.append('identityDocument', files.identityDocument);
-  if (files.transcript) payload.append('transcript', files.transcript);
-  if (files.previousCertificate) payload.append('previousCertificate', files.previousCertificate);
-  if (files.supportingDocument) payload.append('supportingDocument', files.supportingDocument);
+  if (values.cnic.trim()) payload.cnic = values.cnic.trim();
+  if (values.learningGoal.trim()) payload.learningGoal = values.learningGoal.trim();
+  if (files.profilePhoto) payload.profilePhoto = await fileToDataUrl(files.profilePhoto);
+  if (files.identityOrEducationDocument) {
+    payload.identityOrEducationDocument = await fileToDataUrl(files.identityOrEducationDocument);
+  }
 
-  return apiRequest<AdmissionSubmissionResult>('/api/admissions', {
+  const result = await apiRequest<AdmissionSubmissionResult>('/api/admissions', {
     method: 'POST',
-    body: payload,
+    body: JSON.stringify(payload),
+  });
+
+  return {
+    ...result,
+    submittedAt: result.submittedAt ?? result.createdAt,
+  };
+}
+
+export async function fetchMyAdmissions(token?: string | null) {
+  return apiRequest<AdminAdmissionRecord[]>('/api/admissions/me', {
+    headers: authHeaders(token),
   });
 }
 
 export async function fetchMyAdmission(token?: string | null) {
-  return apiRequest<AdmissionSubmissionResult>('/api/admissions/me', {
+  const applications = await fetchMyAdmissions(token);
+  const latest = applications[0];
+  if (!latest) {
+    return null;
+  }
+  return {
+    applicationId: latest.applicationId,
+    status: latest.status,
+    submittedAt: latest.createdAt,
+    course: latest.course,
+  };
+}
+
+export async function fetchAdminAdmissions(token?: string | null, status?: string) {
+  const query = status ? `?status=${encodeURIComponent(status)}` : '';
+  return apiRequest<AdminAdmissionRecord[]>(`/api/admissions${query}`, {
     headers: authHeaders(token),
+  });
+}
+
+export async function updateAdmissionStatus(
+  id: string,
+  payload: { status: AdmissionStatus; reviewNotes?: string },
+  token?: string | null
+) {
+  return apiRequest<AdminAdmissionRecord>(`/api/admissions/${id}/status`, {
+    method: 'PATCH',
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
   });
 }

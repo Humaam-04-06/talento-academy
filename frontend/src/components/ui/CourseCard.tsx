@@ -12,7 +12,11 @@ export function CourseCard({ course }: CourseCardProps) {
   return (
     <Card className="flex h-full flex-col overflow-hidden p-0">
       <div className="relative h-36 bg-olive">
-        <div className="absolute inset-0 bg-grid opacity-70" />
+        {course.thumbnail ? (
+          <img src={course.thumbnail} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        ) : (
+          <div className="absolute inset-0 bg-grid opacity-70" />
+        )}
         <div className="absolute left-5 top-5 flex flex-wrap gap-2">
           <Badge tone="mint">{course.category}</Badge>
           {course.demo ? <Badge tone="neutral">Demo preview</Badge> : null}

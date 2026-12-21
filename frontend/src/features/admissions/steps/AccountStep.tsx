@@ -17,7 +17,7 @@ export function AccountStep({ values, errors, onChange }: AccountStepProps) {
         label="Password"
         value={values.password}
         error={errors.password}
-        hint="Use at least 6 characters. The academy backend will enforce the final password policy."
+        hint="Use at least 6 characters."
         onChange={(event) => onChange({ password: event.target.value })}
       />
       <PasswordField
@@ -27,21 +27,10 @@ export function AccountStep({ values, errors, onChange }: AccountStepProps) {
         onChange={(event) => onChange({ confirmPassword: event.target.value })}
       />
       <Checkbox
-        label="I accept the terms and conditions."
-        checked={values.termsAccepted}
-        error={errors.termsAccepted}
-        onChange={(event) => onChange({ termsAccepted: event.target.checked })}
-      />
-      <Checkbox
-        label="I acknowledge the privacy policy."
-        checked={values.privacyAccepted}
-        error={errors.privacyAccepted}
-        onChange={(event) => onChange({ privacyAccepted: event.target.checked })}
-      />
-      <Checkbox
-        label="I would like to receive optional academy updates."
-        checked={values.marketingConsent}
-        onChange={(event) => onChange({ marketingConsent: event.target.checked })}
+        label="I consent to Talento Academy processing this admission application."
+        checked={values.consent}
+        error={errors.consent}
+        onChange={(event) => onChange({ consent: event.target.checked })}
       />
     </div>
   );

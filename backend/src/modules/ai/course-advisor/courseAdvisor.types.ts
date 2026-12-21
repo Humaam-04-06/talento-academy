@@ -52,6 +52,20 @@ export interface CourseAdvisorComparisonItem {
   format?: PreferredFormat;
 }
 
+export interface CourseAdvisorLearningPhase {
+  order: number;
+  title: string;
+  description: string;
+  estimatedDuration: string;
+  objectives: string[];
+}
+
+export interface CourseAdvisorLearningPath {
+  learningGoal: string;
+  estimatedDuration: string;
+  phases: CourseAdvisorLearningPhase[];
+}
+
 export interface CourseAdvisorResponseData {
   conversationId: string;
   reply: string;
@@ -59,5 +73,6 @@ export interface CourseAdvisorResponseData {
   recommendations: CourseAdvisorRecommendation[];
   comparison: CourseAdvisorComparisonItem[];
   followUpQuestions: string[];
+  learningPath?: CourseAdvisorLearningPath;
   disclaimer: string;
 }

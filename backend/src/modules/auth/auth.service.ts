@@ -33,6 +33,8 @@ export interface InviteTeacherInput {
 export interface AcceptTeacherInviteInput {
   token: string;
   password: string;
+  name?: string;
+  email?: string;
 }
 
 export interface AuthUserDTO {
@@ -179,13 +181,8 @@ export async function inviteTeacher(input: InviteTeacherInput) {
   };
 }
 
-/**
- * Public: validates a single-use teacher invitation token, lets the teacher set their
- * own password, activates the TEACHER account, and invalidates the token.
- */
-export async function acceptTeacherInvite(input: AcceptTeacherInviteInput): Promise<AuthResult> {
-  const tokenHash = hashInvitationToken(input.token.trim());
-
+async function loadPendingInvitation(token: string) {
+  const tokenHash = hashInvitationToken(token.trim());
   const invitation = await TeacherInvitation.findOne({ tokenHash });
   if (!invitation) {
     throw new AppError('Invalid invitation token', 400, 'INVITE_INVALID');
@@ -201,9 +198,41 @@ export async function acceptTeacherInvite(input: AcceptTeacherInviteInput): Prom
     throw new AppError('This invitation link has expired', 410, 'INVITE_EXPIRED');
   }
 
+  return invitation;
+}
+
+export async function previewTeacherInvite(token: string) {
+  const invitation = await loadPendingInvitation(token);
+  const user = await User.findById(invitation.user);
+  if (!user || user.role !== 'teacher') {
+    throw new AppError('Invited teacher account not found', 404, 'INVITE_USER_NOT_FOUND');
+  }
+
+  return {
+    name: user.name,
+    email: user.email,
+    expiresAt: invitation.expiresAt,
+  };
+}
+
+/**
+ * Public: validates a single-use teacher invitation token, lets the teacher set their
+ * own password, activates the TEACHER account, and invalidates the token.
+ */
+export async function acceptTeacherInvite(input: AcceptTeacherInviteInput): Promise<AuthResult> {
+  const invitation = await loadPendingInvitation(input.token);
+
   const user = await User.findById(invitation.user).select('+passwordHash');
   if (!user || user.role !== 'teacher') {
     throw new AppError('Invited teacher account not found', 404, 'INVITE_USER_NOT_FOUND');
+  }
+
+  if (input.email && input.email.trim().toLowerCase() !== user.email) {
+    throw new AppError('Use the email address this invitation was sent to', 400, 'INVITE_EMAIL_MISMATCH');
+  }
+
+  if (input.name && input.name.trim().length >= 2) {
+    user.name = input.name.trim();
   }
 
   user.passwordHash = await bcrypt.hash(input.password, SALT_ROUNDS);

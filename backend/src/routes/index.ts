@@ -1,2 +1,8 @@
-// Placeholder — Moiz Ahmed, 21 Dec 2026
-export {};
+export { default as aiRoutes } from '../modules/ai/ai.routes';
+export {
+  assignmentsRouter,
+  batchesRouter,
+  enrollmentsRouter,
+  studentsRouter,
+  teachersRouter,
+} from '../modules/lms/lms.routes';

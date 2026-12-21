@@ -26,6 +26,7 @@ export interface Course {
   category: string;
   level: CourseLevel;
   duration: string;
+  thumbnail?: string;
   outcomes: string[];
   prerequisites: string[];
   isPublished?: boolean;
@@ -40,6 +41,10 @@ export interface Workshop {
   description: string;
   format: WorkshopFormat;
   scheduleLabel: string;
+  dateLabel: string;
+  timeLabel: string;
+  mentorName: string;
+  mentorExpertise: string[];
   demo?: boolean;
 }
 

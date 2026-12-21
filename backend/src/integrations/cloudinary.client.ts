@@ -20,7 +20,7 @@ export function isCloudinaryConfigured(): boolean {
  * If Cloudinary credentials are incomplete, returns the original image string as a dev fallback
  * so registration continues to work locally.
  */
-export async function uploadProfilePicture(image: string): Promise<string> {
+export async function uploadProfilePicture(image: string, folder = 'talento-academy/avatars'): Promise<string> {
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
   const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
   const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
@@ -33,7 +33,6 @@ export async function uploadProfilePicture(image: string): Promise<string> {
   }
 
   const timestamp = Math.floor(Date.now() / 1000).toString();
-  const folder = 'talento-academy/avatars';
   const signaturePayload = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
   const signature = crypto.createHash('sha1').update(signaturePayload).digest('hex');
 

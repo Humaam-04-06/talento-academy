@@ -6,10 +6,13 @@ import {
   AdmissionApplication,
   AdmissionStatus,
 } from '../../models/AdmissionApplication.model';
+import { Batch } from '../../models/Batch.model';
 import { Course } from '../../models/Course.model';
+import { Enrollment } from '../../models/Enrollment.model';
 import { StudentProfile } from '../../models/StudentProfile.model';
 import { User } from '../../models/User.model';
 import { AppError } from '../../utils/apiResponse';
+import { syncAcademyLifecycle } from '../lms/lifecycle';
 import { SubmitAdmissionInput } from './admission.validation';
 
 const SALT_ROUNDS = 10;
@@ -22,6 +25,7 @@ function generateApplicationId(): string {
 
 export async function submitAdmissionApplication(input: SubmitAdmissionInput) {
   // Server-side validation: course must exist, be published, and open for admission
+  await syncAcademyLifecycle();
   const course = await Course.findById(input.courseId);
   if (!course || !course.isPublished || !course.admissionOpen || course.status !== 'PUBLISHED') {
     throw new AppError(
@@ -108,6 +112,12 @@ export async function submitAdmissionApplication(input: SubmitAdmissionInput) {
   return application;
 }
 
+export async function listMyAdmissionApplications(userId: string) {
+  return AdmissionApplication.find({ user: userId })
+    .populate('course', 'title category level status isPublished admissionOpen')
+    .sort({ createdAt: -1 });
+}
+
 export async function listAdmissionApplications(status?: string) {
   const filter: Record<string, unknown> = {};
   if (status) {
@@ -159,6 +169,29 @@ export async function updateAdmissionStatus(
       { user: application.user },
       { $set: { enrollmentStatus: 'ENROLLED' } }
     );
+
+    const batch = await Batch.findOne({
+      course: application.course,
+      status: { $in: ['UNDER_REGISTRATION', 'STARTED', 'UPCOMING', 'ACTIVE'] },
+    }).sort({ createdAt: -1 });
+
+    const enrollment = await Enrollment.findOneAndUpdate(
+      { student: application.user, course: application.course },
+      {
+        $set: {
+          application: application._id,
+          batch: batch?._id,
+          status: 'ACTIVE',
+          activatedBy: reviewerId,
+          activatedAt: new Date(),
+        },
+      },
+      { upsert: true, new: true }
+    );
+
+    if (batch && enrollment) {
+      await Batch.updateOne({ _id: batch._id }, { $addToSet: { enrolledStudents: application.user } });
+    }
   }
 
   return application;

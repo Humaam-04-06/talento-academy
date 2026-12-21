@@ -1,2 +1,7 @@
-// Placeholder — Moiz Ahmed, 20 Dec 2026
-export {};
+import { Workshop } from '../../models/Workshop.model';
+
+export async function listPublicWorkshops() {
+  return Workshop.find({ isPublished: true })
+    .populate('mentor', 'name expertise availability')
+    .sort({ 'schedule.startDate': 1, createdAt: -1 });
+}

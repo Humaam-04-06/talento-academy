@@ -1,7 +1,7 @@
 # Public FAQ Assistant Contract
 
 **Owner:** Muhammad Khalid  
-**Date:** 20 Dec 2026  
+**Date:** 21 Dec 2026  
 **Consumers:** Khushboo Alam (frontend widget later), Qamar Uz Zaman (public knowledge boundary)
 
 ## Endpoint

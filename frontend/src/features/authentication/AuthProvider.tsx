@@ -19,6 +19,7 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   login: (payload: LoginPayload, remember: boolean) => Promise<AuthUser>;
   register: (payload: RegisterPayload, remember?: boolean) => Promise<AuthUser>;
+  establishSession: (user: AuthUser, token: string, remember?: boolean) => void;
   logout: () => void;
 }
 
@@ -70,6 +71,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return result.user;
   }, []);
 
+  const establishSession = useCallback((nextUser: AuthUser, nextToken: string, remember = true) => {
+    persistAuth(nextUser, nextToken, remember);
+    setAuth({ user: nextUser, token: nextToken });
+  }, []);
+
   const logout = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
@@ -86,9 +92,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: Boolean(user && token),
       login,
       register,
+      establishSession,
       logout,
     }),
-    [user, token, login, register, logout]
+    [user, token, login, register, establishSession, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -50,47 +50,23 @@ export function DocumentsStep({ files, errors, onChange }: DocumentsStepProps) {
   return (
     <div className="grid gap-4">
       <p className="text-sm text-muted">
-        File type and size limits below are interface defaults until Admin admission settings are published. Documents are sent only to the academy admission API and are not shown publicly.
+        Documents are sent only to the academy admission API. Profile photo and identity or education document are optional unless academy policy later requires them.
       </p>
       <FileField
         label="Profile photograph"
-        hint="JPG, PNG, or WEBP. Maximum 2 MB."
-        file={files.photograph}
-        error={errors.photograph}
-        accept="image/jpeg,image/png,image/webp"
-        onChange={(photograph) => onChange({ photograph })}
+        hint="JPG, PNG, WEBP, or GIF. Maximum 2 MB."
+        file={files.profilePhoto}
+        error={errors.profilePhoto}
+        accept="image/jpeg,image/png,image/webp,image/gif"
+        onChange={(profilePhoto) => onChange({ profilePhoto })}
       />
       <FileField
-        label="Identity document"
-        hint="CNIC, B-Form, or approved alternative. PDF or image. Maximum 5 MB."
-        file={files.identityDocument}
-        error={errors.identityDocument}
-        accept="application/pdf,image/jpeg,image/png,image/webp"
-        onChange={(identityDocument) => onChange({ identityDocument })}
-      />
-      <FileField
-        label="Latest educational transcript / result card"
+        label="Identity or education document"
         hint="PDF or image. Maximum 5 MB."
-        file={files.transcript}
-        error={errors.transcript}
-        accept="application/pdf,image/jpeg,image/png,image/webp"
-        onChange={(transcript) => onChange({ transcript })}
-      />
-      <FileField
-        label="Previous certificate / diploma"
-        hint="Optional unless the selected course later requires it."
-        file={files.previousCertificate}
-        error={errors.previousCertificate}
-        accept="application/pdf,image/jpeg,image/png,image/webp"
-        onChange={(previousCertificate) => onChange({ previousCertificate })}
-      />
-      <FileField
-        label="Additional supporting document"
-        hint="Optional."
-        file={files.supportingDocument}
-        error={errors.supportingDocument}
-        accept="application/pdf,image/jpeg,image/png,image/webp"
-        onChange={(supportingDocument) => onChange({ supportingDocument })}
+        file={files.identityOrEducationDocument}
+        error={errors.identityOrEducationDocument}
+        accept="application/pdf,image/jpeg,image/png,image/webp,image/gif"
+        onChange={(identityOrEducationDocument) => onChange({ identityOrEducationDocument })}
       />
     </div>
   );

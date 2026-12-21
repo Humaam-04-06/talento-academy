@@ -16,6 +16,7 @@ interface AiWorkspaceProps {
   promptLabel: string;
   placeholder: string;
   requiresAuth?: boolean;
+  minLength?: number;
 }
 
 export function AiWorkspace({
@@ -26,6 +27,7 @@ export function AiWorkspace({
   promptLabel,
   placeholder,
   requiresAuth = false,
+  minLength = 8,
 }: AiWorkspaceProps) {
   const { token, isAuthenticated } = useAuth();
   const [message, setMessage] = useState('');
@@ -39,7 +41,7 @@ export function AiWorkspace({
       return;
     }
 
-    if (message.trim().length < 8) {
+    if (message.trim().length < minLength) {
       setError('Enter a more specific question or goal.');
       return;
     }

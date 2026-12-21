@@ -55,17 +55,6 @@ export function AdmissionWizard() {
     setValues((current) => ({ ...current, ...patch }));
   };
 
-  const updateAddress = (
-    key: 'currentAddress' | 'permanentAddress',
-    field: keyof AdmissionFormValues['currentAddress'],
-    value: string
-  ) => {
-    setValues((current) => ({
-      ...current,
-      [key]: { ...current[key], [field]: value },
-    }));
-  };
-
   const goNext = () => {
     const nextErrors = validateAdmissionStep(step, values, files);
     setErrors(nextErrors);
@@ -105,15 +94,15 @@ export function AdmissionWizard() {
           description={`Application ID ${result.applicationId} is ${result.status.replaceAll('_', ' ').toLowerCase()}. Account creation does not mean admission approval or course enrollment.`}
         />
         <div className="rounded-[28px] border border-line bg-charcoal p-6 text-sm text-muted">
-          <p>Submitted: {new Date(result.submittedAt).toLocaleString()}</p>
+          <p>Submitted: {result.submittedAt ? new Date(result.submittedAt).toLocaleString() : 'Just now'}</p>
           <p className="mt-2">You can log in later to track this application.</p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link to="/login" className="text-lime">
               Login
             </Link>
             {isAuthenticated ? (
-              <Link to="/student/admission" className="text-lime">
-                View admission status
+              <Link to="/student/courses" className="text-lime">
+                View my courses
               </Link>
             ) : null}
           </div>
@@ -139,12 +128,7 @@ export function AdmissionWizard() {
       </ol>
 
       {step === 0 ? (
-        <PersonalDetailsStep
-          values={values}
-          errors={errors}
-          onChange={updateValues}
-          onAddressChange={updateAddress}
-        />
+        <PersonalDetailsStep values={values} errors={errors} onChange={updateValues} />
       ) : null}
       {step === 1 ? (
         <DocumentsStep files={files} errors={errors} onChange={(patch) => setFiles((current) => ({ ...current, ...patch }))} />

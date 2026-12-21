@@ -1,7 +1,7 @@
 # AI Academy Assistant Contract
 
 **Owner:** Muhammad Khalid  
-**Date:** 20 Dec 2026  
+**Date:** 21 Dec 2026  
 **Consumers:** Khushboo Alam (frontend), Qamar Uz Zaman (RAG alignment)
 
 ## Endpoint

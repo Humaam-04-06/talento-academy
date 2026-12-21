@@ -28,7 +28,13 @@ export async function embedText(text: string): Promise<EmbeddingResult> {
     throw new AiIntegrationError('Cannot embed empty text', 400, 'AI_EMBEDDING_EMPTY_INPUT');
   }
 
-  const config = getAiProviderConfig();
+  let config;
+  try {
+    config = getAiProviderConfig();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'AI provider is not configured';
+    throw new AiIntegrationError(message, 503, 'AI_NOT_CONFIGURED');
+  }
   const keys = config.embeddings.apiKeys.length > 0 ? config.embeddings.apiKeys : [config.embeddings.apiKey];
   let lastError: Error | null = null;
 

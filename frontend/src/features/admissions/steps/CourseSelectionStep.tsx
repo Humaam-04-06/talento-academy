@@ -69,21 +69,10 @@ export function CourseSelectionStep({
         </div>
       ) : null}
       <Textarea
-        label="Learning goals / reason for joining"
-        value={values.learningGoals}
-        error={errors.learningGoals}
-        onChange={(event) => onChange({ learningGoals: event.target.value })}
-      />
-      <Select
-        label="Preferred learning mode"
-        value={values.preferredMode}
-        onChange={(event) => onChange({ preferredMode: event.target.value })}
-        options={[
-          { label: 'No preference yet', value: '' },
-          { label: 'Online', value: 'online' },
-          { label: 'In person', value: 'in-person' },
-          { label: 'Hybrid', value: 'hybrid' },
-        ]}
+        label="Learning goal"
+        value={values.learningGoal}
+        error={errors.learningGoal}
+        onChange={(event) => onChange({ learningGoal: event.target.value })}
       />
     </div>
   );

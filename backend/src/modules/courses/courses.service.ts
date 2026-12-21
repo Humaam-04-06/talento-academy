@@ -1,9 +1,11 @@
 import mongoose from 'mongoose';
+import { uploadProfilePicture } from '../../integrations/cloudinary.client';
 import { Course, CourseLevel, CourseStatus } from '../../models/Course.model';
 import { CourseModule } from '../../models/CourseModule.model';
 import { LearningMaterial, MaterialType } from '../../models/LearningMaterial.model';
 import { Lesson } from '../../models/Lesson.model';
 import { AppError } from '../../utils/apiResponse';
+import { syncAcademyLifecycle } from '../lms/lifecycle';
 
 function ensureValidObjectId(id: string, label: string): void {
   if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -12,6 +14,7 @@ function ensureValidObjectId(id: string, label: string): void {
 }
 
 export async function listPublicCourses() {
+  await syncAcademyLifecycle();
   return Course.find({
     isPublished: true,
     admissionOpen: true,
@@ -21,6 +24,7 @@ export async function listPublicCourses() {
 
 export async function getPublicCourseCurriculum(courseId: string) {
   ensureValidObjectId(courseId, 'course');
+  await syncAcademyLifecycle();
   const course = await Course.findOne({
     _id: courseId,
     isPublished: true,
@@ -39,7 +43,72 @@ export async function getPublicCourseCurriculum(courseId: string) {
 }
 
 export async function listAllCourses() {
+  await syncAcademyLifecycle();
   return Course.find().sort({ createdAt: -1 });
+}
+
+export async function getAdminCourseCurriculum(courseId: string) {
+  ensureValidObjectId(courseId, 'course');
+  const course = await Course.findById(courseId);
+  if (!course) {
+    throw new AppError('Course not found', 404, 'COURSE_NOT_FOUND');
+  }
+
+  const modules = await CourseModule.find({ course: course._id }).sort({ sortOrder: 1 });
+  const lessons = await Lesson.find({ course: course._id }).sort({ sortOrder: 1 });
+  const materials = await LearningMaterial.find({ course: course._id }).sort({ createdAt: 1 });
+
+  return { course, modules, lessons, materials };
+}
+
+export async function deleteCourseModule(moduleId: string) {
+  ensureValidObjectId(moduleId, 'module');
+  const mod = await CourseModule.findById(moduleId);
+  if (!mod) {
+    throw new AppError('Course module not found', 404, 'MODULE_NOT_FOUND');
+  }
+  const lessons = await Lesson.find({ module: mod._id }).select('_id');
+  const lessonIds = lessons.map((lesson) => lesson._id);
+  await LearningMaterial.deleteMany({ lesson: { $in: lessonIds } });
+  await Lesson.deleteMany({ module: mod._id });
+  await mod.deleteOne();
+  return { id: moduleId };
+}
+
+export async function deleteLesson(lessonId: string) {
+  ensureValidObjectId(lessonId, 'lesson');
+  const lesson = await Lesson.findById(lessonId);
+  if (!lesson) {
+    throw new AppError('Lesson not found', 404, 'LESSON_NOT_FOUND');
+  }
+  await LearningMaterial.deleteMany({ lesson: lesson._id });
+  await lesson.deleteOne();
+  return { id: lessonId };
+}
+
+export async function deleteLearningMaterial(materialId: string) {
+  ensureValidObjectId(materialId, 'material');
+  const material = await LearningMaterial.findByIdAndDelete(materialId);
+  if (!material) {
+    throw new AppError('Learning material not found', 404, 'MATERIAL_NOT_FOUND');
+  }
+  return { id: materialId };
+}
+
+async function resolveThumbnail(thumbnail?: string): Promise<string> {
+  const value = thumbnail?.trim() ?? '';
+  if (!value) {
+    return '';
+  }
+  if (value.startsWith('data:image/')) {
+    try {
+      return await uploadProfilePicture(value, 'talento-academy/courses');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to upload course thumbnail';
+      throw new AppError(message, 502, 'COURSE_THUMBNAIL_UPLOAD_FAILED');
+    }
+  }
+  return value;
 }
 
 export async function createCourse(input: {
@@ -63,7 +132,7 @@ export async function createCourse(input: {
     category: input.category.trim(),
     level: input.level ?? 'beginner',
     duration: input.duration.trim(),
-    thumbnail: input.thumbnail?.trim() ?? '',
+    thumbnail: await resolveThumbnail(input.thumbnail),
     outcomes: input.outcomes ?? [],
     prerequisites: input.prerequisites ?? [],
     isPublished: input.isPublished ?? false,
@@ -74,7 +143,11 @@ export async function createCourse(input: {
 
 export async function updateCourse(courseId: string, updates: Record<string, unknown>) {
   ensureValidObjectId(courseId, 'course');
-  const course = await Course.findByIdAndUpdate(courseId, { $set: updates }, { new: true, runValidators: true });
+  const nextUpdates = { ...updates };
+  if (typeof nextUpdates.thumbnail === 'string') {
+    nextUpdates.thumbnail = await resolveThumbnail(nextUpdates.thumbnail);
+  }
+  const course = await Course.findByIdAndUpdate(courseId, { $set: nextUpdates }, { new: true, runValidators: true });
   if (!course) {
     throw new AppError('Course not found', 404, 'COURSE_NOT_FOUND');
   }
@@ -180,6 +253,9 @@ export async function createLearningMaterial(
   lessonId: string,
   input: { title: string; type: MaterialType; url: string; fileKey?: string }
 ) {
+  if (!lessonId) {
+    throw new AppError('Select a lesson before adding material', 400, 'VALIDATION_ERROR');
+  }
   ensureValidObjectId(lessonId, 'lesson');
   const lesson = await Lesson.findById(lessonId);
   if (!lesson) {

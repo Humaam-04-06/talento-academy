@@ -11,35 +11,31 @@ import {
   AdminAdmissionsPage,
   AdminBatchesPage,
   AdminCoursesPage,
-  AdminEnrollmentsPage,
   AdminSettingsPage,
-  AdminStudentsPage,
   AdminTeachersPage,
 } from '@/features/admin/pages/SectionPages';
 import { AcademyAssistantPage } from '@/features/academy-assistant/AcademyAssistantPage';
-import { AssessmentPage } from '@/features/assessment/AssessmentPage';
 import { CourseAdvisorPage } from '@/features/course-advisor/CourseAdvisorPage';
-import { LearningPathPage } from '@/features/learning-path/LearningPathPage';
-import { MockInterviewPage } from '@/features/mock-interview/MockInterviewPage';
 import { StudentLayout } from '@/features/student/layout/StudentLayout';
-import { AdmissionStatusPage } from '@/features/student/pages/AdmissionStatusPage';
+import { StudentCourseDetailPage } from '@/features/student/pages/CourseDetailPage';
 import { StudentDashboardPage } from '@/features/student/pages/DashboardPage';
+import { StudentMockInterviewPage } from '@/features/student/pages/MockInterviewPage';
 import { StudentProfilePage } from '@/features/student/pages/ProfilePage';
-import {
-  StudentCompletedPage,
-  StudentCoursesPage,
-  StudentPendingPage,
-} from '@/features/student/pages/SectionPages';
+import { StudentQuizAssessmentPage } from '@/features/student/pages/QuizAssessmentPage';
+import { StudentCoursesPage } from '@/features/student/pages/SectionPages';
 import { StudentSettingsPage } from '@/features/student/pages/SettingsPage';
 import { TeacherLayout } from '@/features/teacher/layout/TeacherLayout';
 import { TeacherDashboardPage } from '@/features/teacher/pages/DashboardPage';
 import {
+  TeacherAssignmentsPage,
   TeacherBatchesPage,
   TeacherCoursesPage,
   TeacherProfilePage,
   TeacherSettingsPage,
   TeacherStudentsPage,
+  TeacherSubmissionsPage,
 } from '@/features/teacher/pages/SectionPages';
+import { TeacherQuizzesPage } from '@/features/teacher/pages/QuizzesPage';
 import { AboutPage } from '@/pages/AboutPage';
 import { AiLearningPage } from '@/pages/AiLearningPage';
 import { CourseDetailPage } from '@/pages/CourseDetailPage';
@@ -51,6 +47,7 @@ import { LoginPage } from '@/pages/LoginPage';
 import { MentorsPage } from '@/pages/MentorsPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { RegisterPage } from '@/pages/RegisterPage';
+import { TeacherAcceptInvitePage } from '@/pages/TeacherAcceptInvitePage';
 import { WorkshopsPage } from '@/pages/WorkshopsPage';
 
 export const router = createBrowserRouter([
@@ -69,10 +66,11 @@ export const router = createBrowserRouter([
       { path: 'contact', element: <InquiryPage /> },
       { path: 'ai', element: <AiLearningPage /> },
       { path: 'ai/course-advisor', element: <CourseAdvisorPage /> },
-      { path: 'ai/academy-assistant', element: <AcademyAssistantPage /> },
-      { path: 'ai/learning-path', element: <LearningPathPage /> },
-      { path: 'ai/mock-interview', element: <MockInterviewPage /> },
-      { path: 'ai/assessment', element: <AssessmentPage /> },
+      { path: 'ai/academy-assistant', element: <Navigate to="/student/assistant" replace /> },
+      { path: 'ai/public-faq', element: <Navigate to="/" replace /> },
+      { path: 'ai/learning-path', element: <Navigate to="/ai/course-advisor" replace /> },
+      { path: 'ai/mock-interview', element: <Navigate to="/student/mock-interview" replace /> },
+      { path: 'ai/assessment', element: <Navigate to="/student/quiz" replace /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
@@ -80,6 +78,7 @@ export const router = createBrowserRouter([
     element: <AuthLayout />,
     children: [
       { path: 'login', element: <LoginPage /> },
+      { path: 'teacher/accept-invite', element: <TeacherAcceptInvitePage /> },
       { path: 'signup', element: <Navigate to="/register" replace /> },
       { path: 'forgot-password', element: <ForgotPasswordPage /> },
     ],
@@ -105,9 +104,10 @@ export const router = createBrowserRouter([
       { path: 'dashboard', element: <StudentDashboardPage /> },
       { path: 'profile', element: <StudentProfilePage /> },
       { path: 'courses', element: <StudentCoursesPage /> },
-      { path: 'pending', element: <StudentPendingPage /> },
-      { path: 'completed', element: <StudentCompletedPage /> },
-      { path: 'admission', element: <AdmissionStatusPage /> },
+      { path: 'courses/:courseId', element: <StudentCourseDetailPage /> },
+      { path: 'assistant', element: <AcademyAssistantPage /> },
+      { path: 'quiz', element: <StudentQuizAssessmentPage /> },
+      { path: 'mock-interview', element: <StudentMockInterviewPage /> },
       { path: 'settings', element: <StudentSettingsPage /> },
     ],
   },
@@ -126,6 +126,9 @@ export const router = createBrowserRouter([
       { path: 'courses', element: <TeacherCoursesPage /> },
       { path: 'batches', element: <TeacherBatchesPage /> },
       { path: 'students', element: <TeacherStudentsPage /> },
+      { path: 'assignments', element: <TeacherAssignmentsPage /> },
+      { path: 'quizzes', element: <TeacherQuizzesPage /> },
+      { path: 'submissions', element: <TeacherSubmissionsPage /> },
       { path: 'settings', element: <TeacherSettingsPage /> },
     ],
   },
@@ -142,12 +145,10 @@ export const router = createBrowserRouter([
       { index: true, element: <Navigate to="dashboard" replace /> },
       { path: 'dashboard', element: <AdminDashboardPage /> },
       { path: 'admissions', element: <AdminAdmissionsPage /> },
-      { path: 'students', element: <AdminStudentsPage /> },
       { path: 'teachers', element: <AdminTeachersPage /> },
       { path: 'courses', element: <AdminCoursesPage /> },
       { path: 'courses/curriculum', element: <CourseCurriculumEditor /> },
       { path: 'batches', element: <AdminBatchesPage /> },
-      { path: 'enrollments', element: <AdminEnrollmentsPage /> },
       { path: 'settings', element: <AdminSettingsPage /> },
     ],
   },

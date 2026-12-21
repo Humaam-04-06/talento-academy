@@ -8,9 +8,9 @@ export const primaryLinks = [
 ];
 
 export const aiLinks = [
-  { to: '/ai/course-advisor', label: 'Course Advisor', detail: 'Match learning options to your goals' },
-  { to: '/ai/learning-path', label: 'Learning Path', detail: 'Shape a structured next-step roadmap' },
-  { to: '/ai/academy-assistant', label: 'Academy Assistant', detail: 'Ask questions from approved academy knowledge' },
-  { to: '/ai/mock-interview', label: 'Mock Interview', detail: 'Practice interviews with guided feedback' },
-  { to: '/ai/assessment', label: 'Quiz & Assessment', detail: 'Check understanding with structured practice' },
+  {
+    to: '/ai/course-advisor',
+    label: 'Course Advisor',
+    detail: 'Chat through course matches and a structured learning path',
+  },
 ];

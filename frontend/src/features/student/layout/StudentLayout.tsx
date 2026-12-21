@@ -4,9 +4,9 @@ const items = [
   { to: '/student/dashboard', label: 'Dashboard' },
   { to: '/student/profile', label: 'My Profile' },
   { to: '/student/courses', label: 'My Courses' },
-  { to: '/student/pending', label: 'Pending Applications' },
-  { to: '/student/completed', label: 'Completed Courses' },
-  { to: '/student/admission', label: 'Admission Status' },
+  { to: '/student/assistant', label: 'Academy Assistant' },
+  { to: '/student/quiz', label: 'Quiz & Assessment' },
+  { to: '/student/mock-interview', label: 'Mock Interview' },
   { to: '/student/settings', label: 'Settings' },
 ];
 

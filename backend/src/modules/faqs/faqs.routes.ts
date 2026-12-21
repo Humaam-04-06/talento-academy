@@ -1,2 +1,8 @@
-// Placeholder — Moiz Ahmed, 20 Dec 2026
-export {};
+import { Router } from 'express';
+import { getPublicFaqs } from './faqs.controller';
+
+const router = Router();
+
+router.get('/', getPublicFaqs);
+
+export default router;

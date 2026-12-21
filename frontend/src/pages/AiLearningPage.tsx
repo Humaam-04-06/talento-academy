@@ -9,7 +9,7 @@ export function AiLearningPage() {
       <PageHero
         eyebrow="AI Learning"
         title="Guided tools for the learning journey"
-        description="Each workspace connects to the academy AI services when those endpoints are available."
+        description="Course Advisor is available here. Student assistants, quizzes, and mock interviews live in the student dashboard. Public questions can be asked from the academy chat widget."
       />
       <Container className="grid gap-5 py-12 md:grid-cols-2 md:py-16">
         {aiLinks.map((link) => (

@@ -5,6 +5,7 @@ export interface ITeacherProfile extends Document {
   bio?: string;
   expertise: string[];
   phone?: string;
+  profilePhoto?: string;
   assignedCourses: Types.ObjectId[];
   availability: 'available' | 'limited' | 'unavailable';
   createdAt: Date;
@@ -23,6 +24,7 @@ const teacherProfileSchema = new Schema<ITeacherProfile>(
     bio: { type: String, trim: true, maxlength: 2000, default: '' },
     expertise: { type: [String], default: [] },
     phone: { type: String, trim: true },
+    profilePhoto: { type: String, trim: true, default: '' },
     assignedCourses: [{ type: Schema.Types.ObjectId, ref: 'Course' }],
     availability: {
       type: String,

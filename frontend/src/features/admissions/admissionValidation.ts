@@ -1,22 +1,13 @@
 import type { AdmissionFiles, AdmissionFormValues } from '@/features/admissions/types';
 
-const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const DOCUMENT_TYPES = [...IMAGE_TYPES, 'application/pdf'];
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
+const EDUCATION_LEVELS = ['matric', 'intermediate', 'bachelors', 'masters', 'other'];
 
 function required(value: string, message: string): string | undefined {
   return value.trim() ? undefined : message;
-}
-
-function addressErrors(prefix: string, address: AdmissionFormValues['currentAddress']): Record<string, string> {
-  const errors: Record<string, string> = {};
-  if (!address.house.trim()) errors[`${prefix}.house`] = 'Enter house or flat';
-  if (!address.street.trim()) errors[`${prefix}.street`] = 'Enter street';
-  if (!address.area.trim()) errors[`${prefix}.area`] = 'Enter area';
-  if (!address.city.trim()) errors[`${prefix}.city`] = 'Enter city';
-  if (!address.province.trim()) errors[`${prefix}.province`] = 'Enter province';
-  return errors;
 }
 
 function fileError(file: File | null, requiredFile: boolean, imagesOnly: boolean, label: string): string | undefined {
@@ -25,7 +16,7 @@ function fileError(file: File | null, requiredFile: boolean, imagesOnly: boolean
   }
   const allowed = imagesOnly ? IMAGE_TYPES : DOCUMENT_TYPES;
   if (!allowed.includes(file.type)) {
-    return `${label} must be ${imagesOnly ? 'a JPG, PNG, or WEBP image' : 'a PDF or image file'}`;
+    return `${label} must be ${imagesOnly ? 'a JPG, PNG, WEBP, or GIF image' : 'a PDF or image file'}`;
   }
   const max = imagesOnly ? MAX_PHOTO_BYTES : MAX_DOCUMENT_BYTES;
   if (file.size > max) {
@@ -40,48 +31,47 @@ export function validateAdmissionStep(
   files: AdmissionFiles
 ): Record<string, string> {
   const errors: Record<string, string> = {};
+  const currentYear = new Date().getFullYear();
 
   if (step === 0) {
-    errors.fullName = required(values.fullName, 'Enter your full legal name') ?? '';
-    errors.guardianName = required(values.guardianName, "Enter father's or guardian's full name") ?? '';
-    errors.dateOfBirth = required(values.dateOfBirth, 'Enter your date of birth') ?? '';
-    errors.gender = required(values.gender, 'Select a gender option') ?? '';
-    errors.mobileNumber = required(values.mobileNumber, 'Enter a mobile number') ?? '';
+    errors.fullName =
+      values.fullName.trim().length >= 2 && values.fullName.trim().length <= 100
+        ? ''
+        : 'Enter your full name (2-100 characters)';
+    errors.mobile =
+      values.mobile.trim().length >= 7 && values.mobile.trim().length <= 20 ? '' : 'Enter a valid mobile number';
     errors.email = /^\S+@\S+\.\S+$/.test(values.email) ? '' : 'Enter a valid email address';
-    Object.assign(errors, addressErrors('currentAddress', values.currentAddress));
-    if (!values.sameAsCurrent) {
-      Object.assign(errors, addressErrors('permanentAddress', values.permanentAddress));
-    }
+    errors.city = required(values.city, 'Enter your city') ?? '';
+    if (values.cnic.trim().length > 30) errors.cnic = 'CNIC cannot exceed 30 characters';
   }
 
   if (step === 1) {
-    errors.photograph = fileError(files.photograph, true, true, 'a profile photograph') ?? '';
-    errors.identityDocument = fileError(files.identityDocument, true, false, 'an identity document') ?? '';
-    errors.transcript = fileError(files.transcript, true, false, 'the latest transcript or result card') ?? '';
-    errors.previousCertificate = fileError(files.previousCertificate, false, false, 'the previous certificate') ?? '';
-    errors.supportingDocument = fileError(files.supportingDocument, false, false, 'the supporting document') ?? '';
+    errors.profilePhoto = fileError(files.profilePhoto, false, true, 'a profile photograph') ?? '';
+    errors.identityOrEducationDocument =
+      fileError(files.identityOrEducationDocument, false, false, 'an identity or education document') ?? '';
   }
 
   if (step === 2) {
-    errors.highestEducation = required(values.highestEducation, 'Select the highest education level') ?? '';
+    errors.educationLevel = EDUCATION_LEVELS.includes(values.educationLevel) ? '' : 'Select an education level';
     errors.institutionName = required(values.institutionName, 'Enter the institution name') ?? '';
-    errors.qualification = required(values.qualification, 'Enter the qualification or program') ?? '';
+    const year = Number(values.passingYear);
+    errors.passingYear =
+      Number.isInteger(year) && year >= 1950 && year <= currentYear + 2 ? '' : 'Enter a valid passing year';
   }
 
   if (step === 3) {
     errors.courseId = required(values.courseId, 'Select a published course that is open for admission') ?? '';
-    errors.learningGoals = values.learningGoals.trim().length >= 10 ? '' : 'Share a short learning goal';
+    if (values.learningGoal.trim().length > 1000) errors.learningGoal = 'Learning goal cannot exceed 1000 characters';
   }
 
   if (step === 4) {
     errors.password = values.password.length >= 6 ? '' : 'Password must be at least 6 characters';
     errors.confirmPassword = values.password === values.confirmPassword ? '' : 'Passwords must match';
-    errors.termsAccepted = values.termsAccepted ? '' : 'Accept the terms and conditions';
-    errors.privacyAccepted = values.privacyAccepted ? '' : 'Acknowledge the privacy policy';
+    errors.consent = values.consent ? '' : 'Accept consent to submit the application';
   }
 
   if (step === 5) {
-    errors.declarationAccepted = values.declarationAccepted ? '' : 'Confirm that the information is accurate';
+    errors.consent = values.consent ? '' : 'Confirm consent before submitting';
   }
 
   return Object.fromEntries(Object.entries(errors).filter(([, message]) => Boolean(message)));

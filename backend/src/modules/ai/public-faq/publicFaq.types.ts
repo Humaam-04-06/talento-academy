@@ -1,9 +1,15 @@
 export type AiLanguage = 'en' | 'ur';
 
+export interface PublicFaqChatTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
 export interface PublicFaqRequest {
   message: string;
   language?: AiLanguage;
   conversationId?: string;
+  history?: PublicFaqChatTurn[];
 }
 
 export interface PublicFaqSource {

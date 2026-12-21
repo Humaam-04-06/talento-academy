@@ -1,38 +1,138 @@
+import { useQuery } from '@tanstack/react-query';
+import { BookOpen, ClipboardList, GraduationCap, Layers3, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { PageHeader } from '@/components/dashboard/PageHeader';
+import { StatCard } from '@/components/dashboard/StatCard';
+import { Badge } from '@/components/ui/Badge';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuth } from '@/features/authentication/AuthProvider';
+import { fetchAdminAdmissions } from '@/services/admissionApi';
+import { fetchBatches } from '@/services/batchApi';
+import { fetchAdminCourses } from '@/services/courseApi';
+import { fetchTeachers } from '@/services/teacherApi';
+import { formatDateTime } from '@/utils/datetime';
+import { admissionStatusLabel } from '@/utils/statusLabels';
 
 export function AdminDashboardPage() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
+  const admissionsQuery = useQuery({ queryKey: ['admin-admissions', ''], queryFn: () => fetchAdminAdmissions(token) });
+  const teachersQuery = useQuery({ queryKey: ['admin-teachers'], queryFn: () => fetchTeachers(token) });
+  const coursesQuery = useQuery({ queryKey: ['admin-courses'], queryFn: () => fetchAdminCourses(token) });
+  const batchesQuery = useQuery({ queryKey: ['admin-batches'], queryFn: () => fetchBatches(token) });
+
+  const loading = admissionsQuery.isLoading || teachersQuery.isLoading || coursesQuery.isLoading || batchesQuery.isLoading;
+  const failed = admissionsQuery.isError || teachersQuery.isError || coursesQuery.isError || batchesQuery.isError;
+  const admissions = admissionsQuery.data ?? [];
+  const pending = admissions.filter((item) => item.status === 'PENDING_REVIEW' || item.status === 'UNDER_REVIEW').length;
+  const approved = admissions.filter((item) => item.status === 'APPROVED').length;
+  const draftCourses = (coursesQuery.data ?? []).filter((course) => course.status === 'DRAFT' || !course.status).length;
+  const activeCourses = (coursesQuery.data ?? []).filter((course) => course.status === 'PUBLISHED').length;
+  const recentAdmissions = admissions.slice(0, 5);
 
   return (
     <div>
-      <p className="text-sm font-semibold uppercase tracking-[0.18em] text-lime">Admin</p>
-      <h1 className="mt-3 font-display text-4xl">Academy operations</h1>
-      <p className="mt-3 max-w-2xl text-muted">
-        {user ? `Signed in as ${user.name}. ` : ''}
-        Counts and queues will use live database records only. No operational figures are invented on this screen.
-      </p>
-      <div className="mt-8 grid gap-4 md:grid-cols-2">
-        <EmptyState
-          title="Admissions queue"
-          description="Pending applications will appear after the admin admissions API is available."
-          action={
-            <Link to="/admin/admissions" className="text-lime">
-              Open admissions
-            </Link>
-          }
+      <PageHeader
+        eyebrow="Admin"
+        title="Academy operations"
+        description={`${user ? `Signed in as ${user.name}. ` : ''}Live counts from admissions, teachers, courses, and batches.`}
+      />
+      {loading ? <Skeleton className="h-40" /> : null}
+      {failed ? (
+        <ErrorState
+          title="Dashboard records unavailable"
+          description="Admin counts appear only after the academy APIs respond."
+          onRetry={() => {
+            void admissionsQuery.refetch();
+            void teachersQuery.refetch();
+            void coursesQuery.refetch();
+            void batchesQuery.refetch();
+          }}
         />
-        <EmptyState
-          title="Curriculum"
-          description="Admin-defined modules, topics, and lessons are edited in the curriculum editor."
-          action={
-            <Link to="/admin/courses/curriculum" className="text-lime">
-              Open curriculum editor
-            </Link>
-          }
-        />
-      </div>
+      ) : null}
+      {!loading && !failed ? (
+        <>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <StatCard
+              label="Pending admissions"
+              value={pending}
+              hint={`${admissions.length} total applications`}
+              to="/admin/admissions"
+              icon={<ClipboardList className="h-5 w-5 text-lime" />}
+            />
+            <StatCard
+              label="Approved students"
+              value={approved}
+              hint="Approved admissions become enrolled students"
+              to="/admin/admissions"
+              icon={<Users className="h-5 w-5 text-lime" />}
+            />
+            <StatCard
+              label="Teachers"
+              value={teachersQuery.data?.length ?? 0}
+              hint="Invited and active faculty"
+              to="/admin/teachers"
+              icon={<GraduationCap className="h-5 w-5 text-lime" />}
+            />
+            <StatCard
+              label="Active courses"
+              value={activeCourses}
+              hint={`${draftCourses} draft courses waiting for a batch`}
+              to="/admin/courses"
+              icon={<BookOpen className="h-5 w-5 text-lime" />}
+            />
+          </div>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <StatCard
+              label="Batches"
+              value={batchesQuery.data?.length ?? 0}
+              hint="Link a batch to activate a draft course"
+              to="/admin/batches"
+              icon={<Layers3 className="h-5 w-5 text-lime" />}
+            />
+            <article className="rounded-[28px] border border-line bg-charcoal p-5">
+              <p className="text-sm text-muted">Next actions</p>
+              <ul className="mt-4 grid gap-2 text-sm text-warm">
+                <li>Create a course. It stays in draft until a batch is linked.</li>
+                <li>Add a batch with start and end dates. Admission closes one day before start.</li>
+                <li>Review admissions and update status from the table dropdown.</li>
+              </ul>
+            </article>
+          </div>
+          <section className="mt-8 rounded-[28px] border border-line bg-charcoal p-5">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 className="font-display text-2xl">Recent admissions</h2>
+              <Link to="/admin/admissions" className="text-sm text-lime">
+                Open admissions
+              </Link>
+            </div>
+            {recentAdmissions.length === 0 ? (
+              <p className="text-sm text-muted">No applications have been submitted yet.</p>
+            ) : (
+              <div className="grid gap-3">
+                {recentAdmissions.map((application) => {
+                  const courseTitle =
+                    typeof application.course === 'object' ? application.course?.title : application.course;
+                  return (
+                    <div
+                      key={application._id ?? application.applicationId}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line px-4 py-3"
+                    >
+                      <div>
+                        <p className="font-semibold">{application.applicantSnapshot?.fullName ?? 'Applicant'}</p>
+                        <p className="text-sm text-muted">
+                          {courseTitle ?? 'Course'} · {formatDateTime(application.createdAt)}
+                        </p>
+                      </div>
+                      <Badge tone="mint">{admissionStatusLabel(application.status)}</Badge>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </>
+      ) : null}
     </div>
   );
 }

@@ -11,6 +11,12 @@ export interface DashboardNavItem {
   label: string;
 }
 
+function usesExactMatch(to: string, items: DashboardNavItem[]) {
+  const hasOwnNestedNav = items.some((item) => item.to !== to && item.to.startsWith(`${to}/`));
+  if (hasOwnNestedNav) return true;
+  return to !== '/student/courses';
+}
+
 interface DashboardLayoutProps {
   title: string;
   items: DashboardNavItem[];
@@ -27,6 +33,7 @@ export function DashboardLayout({ title, items, footer }: DashboardLayoutProps) 
         <NavLink
           key={item.to}
           to={item.to}
+          end={usesExactMatch(item.to, items)}
           onClick={() => setOpen(false)}
           className={({ isActive }) =>
             cn(

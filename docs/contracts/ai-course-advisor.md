@@ -1,7 +1,7 @@
 # AI Course Advisor Contract
 
 **Owner:** Muhammad Khalid  
-**Date:** 20 Dec 2026  
+**Date:** 21 Dec 2026  
 **Consumers:** Khushboo Alam (frontend), Qamar Uz Zaman (RAG alignment)
 
 ## Endpoint
@@ -10,7 +10,7 @@
 | :--- | :--- | :--- | :--- |
 | Course Advisor | `POST` | `/api/ai/course-advisor` | Required student/teacher/admin session |
 
-Mounting into Express is Moiz Ahmed's route/bootstrap work. The module exports `backend/src/modules/ai/course-advisor/courseAdvisor.routes.ts`.
+The module is mounted at `/api/ai/course-advisor` through `backend/src/modules/ai/ai.routes.ts`.
 
 ## Rules
 

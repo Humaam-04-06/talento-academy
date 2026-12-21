@@ -67,6 +67,9 @@ export function CourseDetailPage() {
       />
       <Container className="grid gap-8 py-12 lg:grid-cols-[1.4fr_0.6fr] md:py-16">
         <div className="grid gap-6">
+          {course.thumbnail ? (
+            <img src={course.thumbnail} alt={`${course.title} thumbnail`} className="h-64 w-full rounded-[28px] object-cover" />
+          ) : null}
           <section className="rounded-[28px] border border-line bg-charcoal p-6">
             <h2 className="font-display text-2xl">Overview</h2>
             <p className="mt-3 text-muted">{course.description}</p>

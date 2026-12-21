@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
+import { PublicFaqWidget } from '@/components/ai/PublicFaqWidget';
 import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
@@ -26,6 +27,7 @@ export function MainLayout() {
         </AnimatePresence>
       </main>
       <Footer />
+      <PublicFaqWidget />
       <ScrollRestoration />
     </div>
   );

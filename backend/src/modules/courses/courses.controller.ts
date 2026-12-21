@@ -7,6 +7,10 @@ import {
   createCourseModule,
   createLearningMaterial,
   createLesson,
+  deleteCourseModule,
+  deleteLearningMaterial,
+  deleteLesson,
+  getAdminCourseCurriculum,
   getPublicCourseCurriculum,
   listAllCourses,
   listPublicCourses,
@@ -38,6 +42,14 @@ export async function getPublicCourseDetail(req: Request, res: Response): Promis
     return sendSuccess(res, 200, await getPublicCourseCurriculum(String(req.params.courseId)));
   } catch (error) {
     return handleError(res, error, 'getPublicCourseDetail');
+  }
+}
+
+export async function getAdminCourseDetail(req: Request, res: Response): Promise<Response> {
+  try {
+    return sendSuccess(res, 200, await getAdminCourseCurriculum(String(req.params.courseId)));
+  } catch (error) {
+    return handleError(res, error, 'getAdminCourseDetail');
   }
 }
 
@@ -149,12 +161,39 @@ export async function updateLessonHandler(req: Request, res: Response): Promise<
 export async function createMaterialHandler(req: Request, res: Response): Promise<Response> {
   try {
     const { title, type, url } = req.body ?? {};
+    if (!req.params.lessonId) {
+      return sendError(res, 400, 'Select a lesson before adding material', 'VALIDATION_ERROR');
+    }
     if (!title || !type || !url) {
-      return sendError(res, 400, 'title, type, and url are required', 'VALIDATION_ERROR');
+      return sendError(res, 400, 'Material title and URL are required', 'VALIDATION_ERROR');
     }
     return sendSuccess(res, 201, await createLearningMaterial(String(req.params.lessonId), req.body));
   } catch (error) {
     return handleError(res, error, 'createMaterial');
+  }
+}
+
+export async function deleteModuleHandler(req: Request, res: Response): Promise<Response> {
+  try {
+    return sendSuccess(res, 200, await deleteCourseModule(String(req.params.moduleId)));
+  } catch (error) {
+    return handleError(res, error, 'deleteModule');
+  }
+}
+
+export async function deleteLessonHandler(req: Request, res: Response): Promise<Response> {
+  try {
+    return sendSuccess(res, 200, await deleteLesson(String(req.params.lessonId)));
+  } catch (error) {
+    return handleError(res, error, 'deleteLesson');
+  }
+}
+
+export async function deleteMaterialHandler(req: Request, res: Response): Promise<Response> {
+  try {
+    return sendSuccess(res, 200, await deleteLearningMaterial(String(req.params.materialId)));
+  } catch (error) {
+    return handleError(res, error, 'deleteMaterial');
   }
 }
 

@@ -13,3 +13,10 @@ export function postAcademyAssistant<T>(body: unknown) {
     body: JSON.stringify(body),
   });
 }
+
+export function postPublicFaq<T>(body: unknown) {
+  return apiRequest<T>('/api/ai/public-faq', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}

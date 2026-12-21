@@ -61,6 +61,10 @@ export const demoWorkshops: Workshop[] = [
     description: 'A guided session for reviewing project work and explaining technical decisions.',
     format: 'online',
     scheduleLabel: 'Schedule pending publication',
+    dateLabel: 'Schedule pending publication',
+    timeLabel: 'Time to be announced',
+    mentorName: 'Academy mentor',
+    mentorExpertise: [],
     demo: true,
   },
   {
@@ -69,6 +73,10 @@ export const demoWorkshops: Workshop[] = [
     description: 'A practical introduction to using AI tools carefully in a learning workflow.',
     format: 'hybrid',
     scheduleLabel: 'Schedule pending publication',
+    dateLabel: 'Schedule pending publication',
+    timeLabel: 'Time to be announced',
+    mentorName: 'Academy mentor',
+    mentorExpertise: [],
     demo: true,
   },
 ];

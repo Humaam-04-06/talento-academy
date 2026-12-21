@@ -4,6 +4,7 @@ import {
   acceptTeacherInvite,
   inviteTeacher,
   loginUser,
+  previewTeacherInvite,
   registerUser,
 } from './auth.service';
 
@@ -104,12 +105,34 @@ export async function inviteTeacherHandler(req: Request, res: Response): Promise
   }
 }
 
+export async function previewTeacherInviteHandler(req: Request, res: Response): Promise<Response> {
+  try {
+    const token = typeof req.query.token === 'string' ? req.query.token : '';
+    if (!token || token.trim().length < 16) {
+      return sendError(res, 400, 'A valid invitation token is required', 'VALIDATION_ERROR');
+    }
+    return sendSuccess(res, 200, await previewTeacherInvite(token));
+  } catch (error) {
+    if (error instanceof AppError) {
+      return sendError(res, error.statusCode, error.message, error.code);
+    }
+    console.error('[auth.previewTeacherInvite] Unexpected error:', error);
+    return sendError(res, 500, 'Internal server error', 'INTERNAL_SERVER_ERROR');
+  }
+}
+
 export async function acceptTeacherInviteHandler(req: Request, res: Response): Promise<Response> {
   try {
-    const { token, password } = req.body ?? {};
+    const { token, password, name, email } = req.body ?? {};
 
     if (!token || typeof token !== 'string' || token.trim().length < 16) {
       return sendError(res, 400, 'A valid invitation token is required', 'VALIDATION_ERROR');
+    }
+    if (!name || typeof name !== 'string' || name.trim().length < 2) {
+      return sendError(res, 400, 'Name is required and must be at least 2 characters', 'VALIDATION_ERROR');
+    }
+    if (!email || typeof email !== 'string' || !/^\S+@\S+\.\S+$/.test(email.trim())) {
+      return sendError(res, 400, 'A valid email address is required', 'VALIDATION_ERROR');
     }
     if (!password || typeof password !== 'string' || password.length < 8) {
       return sendError(
@@ -120,7 +143,7 @@ export async function acceptTeacherInviteHandler(req: Request, res: Response): P
       );
     }
 
-    const result = await acceptTeacherInvite({ token, password });
+    const result = await acceptTeacherInvite({ token, password, name, email });
     return sendSuccess(res, 200, result);
   } catch (error) {
     if (error instanceof AppError) {

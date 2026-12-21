@@ -1,5 +1,5 @@
 import { apiRequest } from '@/services/api';
-import type { Course, Mentor, Workshop } from '@/types/catalogue';
+import type { Course, CourseCurriculumModule, Mentor, Workshop } from '@/types/catalogue';
 
 function asArray<T>(value: unknown): T[] {
   if (Array.isArray(value)) return value as T[];
@@ -17,7 +17,50 @@ function normalizeId<T extends { id?: string; _id?: string }>(item: T): T & { id
   return { ...item, id: item.id ?? item._id ?? '' };
 }
 
-function normalizeCourse(item: Course & { _id?: string; modules?: Course['publicCurriculum']; curriculum?: Course['publicCurriculum'] }): Course {
+function mapPublicCurriculum(payload: {
+  modules?: Array<{ _id?: string; id?: string; title?: string; sortOrder?: number; isPublished?: boolean }>;
+  lessons?: Array<{
+    _id?: string;
+    module?: string;
+    title?: string;
+    sortOrder?: number;
+    isPublished?: boolean;
+  }>;
+}): CourseCurriculumModule[] {
+  const modules = (payload.modules ?? [])
+    .filter((module) => module.isPublished !== false)
+    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+  const lessons = (payload.lessons ?? []).filter((lesson) => lesson.isPublished !== false);
+
+  return modules.map((module, index) => {
+    const moduleId = String(module.id ?? module._id ?? '');
+    const moduleLessons = lessons
+      .filter((lesson) => String(lesson.module) === moduleId)
+      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+    return {
+      title: module.title ?? `Module ${index + 1}`,
+      order: module.sortOrder ?? index + 1,
+      topics: [
+        {
+          title: 'Lessons',
+          order: 1,
+          lessons: moduleLessons.map((lesson, lessonIndex) => ({
+            title: lesson.title ?? `Lesson ${lessonIndex + 1}`,
+            order: lesson.sortOrder ?? lessonIndex + 1,
+          })),
+        },
+      ],
+    };
+  });
+}
+
+function normalizeCourse(
+  item: Course & {
+    _id?: string;
+    modules?: Course['publicCurriculum'];
+    curriculum?: Course['publicCurriculum'];
+  }
+): Course {
   const normalized = normalizeId(item);
   return {
     ...normalized,
@@ -26,15 +69,31 @@ function normalizeCourse(item: Course & { _id?: string; modules?: Course['public
 }
 
 export async function fetchCourses(): Promise<Course[]> {
-  const data = await apiRequest<unknown>('/api/courses');
+  const data = await apiRequest<unknown>('/api/courses/public');
   return asArray<Course & { _id?: string }>(data)
     .map((item) => normalizeCourse(item))
     .filter((item) => item.isPublished !== false && item.admissionOpen !== false);
 }
 
 export async function fetchCourse(id: string): Promise<Course> {
-  const data = await apiRequest<Course & { _id?: string }>(`/api/courses/${id}`);
-  return normalizeCourse(data);
+  const data = await apiRequest<
+    | (Course & { _id?: string })
+    | {
+        course: Course & { _id?: string };
+        modules?: Array<{ _id?: string; title?: string; sortOrder?: number; isPublished?: boolean }>;
+        lessons?: Array<{ module?: string; title?: string; sortOrder?: number; isPublished?: boolean }>;
+      }
+  >(`/api/courses/public/${id}`);
+
+  if (data && typeof data === 'object' && 'course' in data) {
+    const course = normalizeCourse(data.course);
+    return {
+      ...course,
+      publicCurriculum: mapPublicCurriculum(data),
+    };
+  }
+
+  return normalizeCourse(data as Course & { _id?: string });
 }
 
 export async function fetchWorkshops(): Promise<Workshop[]> {
@@ -42,14 +101,28 @@ export async function fetchWorkshops(): Promise<Workshop[]> {
   return asArray<Record<string, unknown>>(data)
     .filter((item) => item.isPublished !== false)
     .map((item) => {
-      const schedule = item.schedule as { startDate?: string; timeSlot?: string } | undefined;
-      const start = schedule?.startDate ? new Date(schedule.startDate).toLocaleDateString() : 'Schedule pending';
+      const schedule = item.schedule as
+        | { startDate?: string; endDate?: string; timeSlot?: string; timezone?: string }
+        | undefined;
+      const mentor = item.mentor as { name?: string; expertise?: string[] } | string | undefined;
+      const start = schedule?.startDate ? new Date(schedule.startDate) : null;
+      const end = schedule?.endDate ? new Date(schedule.endDate) : null;
+      const startLabel = start && !Number.isNaN(start.getTime()) ? start.toLocaleDateString() : 'Schedule pending';
+      const endLabel = end && !Number.isNaN(end.getTime()) ? end.toLocaleDateString() : '';
+      const dateLabel = endLabel && endLabel !== startLabel ? `${startLabel} – ${endLabel}` : startLabel;
+      const timeLabel = [schedule?.timeSlot, schedule?.timezone].filter(Boolean).join(' · ') || 'Time to be announced';
+      const mentorName = typeof mentor === 'object' && mentor?.name ? mentor.name : 'Academy mentor';
+      const mentorExpertise = typeof mentor === 'object' && Array.isArray(mentor.expertise) ? mentor.expertise : [];
       return {
         id: String(item.id ?? item._id ?? ''),
         title: String(item.title ?? ''),
         description: String(item.description ?? ''),
         format: (item.format as Workshop['format']) ?? 'online',
-        scheduleLabel: schedule?.timeSlot ? `${start} · ${schedule.timeSlot}` : start,
+        scheduleLabel: schedule?.timeSlot ? `${dateLabel} · ${schedule.timeSlot}` : dateLabel,
+        dateLabel,
+        timeLabel,
+        mentorName,
+        mentorExpertise,
       };
     });
 }

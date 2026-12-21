@@ -39,21 +39,14 @@ export function ReviewSubmitStep({ values, files, course, errors, onEdit, onChan
   return (
     <div className="grid gap-4">
       <ReviewBlock title="Personal information" step={0} onEdit={onEdit}>
-        {`${values.fullName}\n${values.email}\n${values.countryCode} ${values.mobileNumber}\n${values.currentAddress.city}`}
+        {`${values.fullName}\n${values.email}\n${values.mobile}\n${values.city}`}
       </ReviewBlock>
       <ReviewBlock title="Documents" step={1} onEdit={onEdit}>
-        {[
-          files.photograph?.name,
-          files.identityDocument?.name,
-          files.transcript?.name,
-          files.previousCertificate?.name,
-          files.supportingDocument?.name,
-        ]
-          .filter(Boolean)
-          .join('\n') || 'No documents selected'}
+        {[files.profilePhoto?.name, files.identityOrEducationDocument?.name].filter(Boolean).join('\n') ||
+          'No documents selected'}
       </ReviewBlock>
       <ReviewBlock title="Education" step={2} onEdit={onEdit}>
-        {`${values.highestEducation}\n${values.institutionName}\n${values.qualification}`}
+        {`${values.educationLevel}\n${values.institutionName}\n${values.passingYear}`}
       </ReviewBlock>
       <ReviewBlock title="Course" step={3} onEdit={onEdit}>
         {course ? `${course.title}\n${course.level} · ${course.duration}` : 'No course selected'}
@@ -62,10 +55,10 @@ export function ReviewSubmitStep({ values, files, course, errors, onEdit, onChan
         {`${values.email}\nPassword provided`}
       </ReviewBlock>
       <Checkbox
-        label="I confirm that the information in this application is accurate."
-        checked={values.declarationAccepted}
-        error={errors.declarationAccepted}
-        onChange={(event) => onChange({ declarationAccepted: event.target.checked })}
+        label="I confirm that the information in this application is accurate and I consent to submission."
+        checked={values.consent}
+        error={errors.consent}
+        onChange={(event) => onChange({ consent: event.target.checked })}
       />
     </div>
   );

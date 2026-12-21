@@ -10,10 +10,10 @@ export function HeroSection() {
   const reduced = usePrefersReducedMotion();
 
   return (
-    <section className="relative overflow-hidden border-b border-line">
+    <section className="relative flex min-h-[calc(100svh-84px)] items-center overflow-hidden border-b border-line">
       <div className="pointer-events-none absolute inset-0 bg-grid opacity-70" />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(circle_at_20%_0%,_rgba(200,255,0,0.16),_transparent_42%)]" />
-      <Container className="relative grid items-center gap-12 py-16 md:py-24 lg:grid-cols-[1.1fr_0.9fr]">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-full bg-[radial-gradient(circle_at_20%_0%,_rgba(200,255,0,0.16),_transparent_46%)]" />
+      <Container className="relative grid w-full items-center gap-10 py-10 md:gap-12 md:py-12 lg:grid-cols-[1.1fr_0.9fr] lg:py-16">
         <motion.div initial={reduced ? false : 'hidden'} animate="show" variants={stagger}>
           <motion.div variants={fadeUp} transition={transitionSlow}>
             <Badge>Technology learning center</Badge>

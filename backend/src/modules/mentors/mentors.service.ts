@@ -1,2 +1,5 @@
-// Placeholder — Moiz Ahmed, 20 Dec 2026
-export {};
+import { Mentor } from '../../models/Mentor.model';
+
+export async function listPublicMentors() {
+  return Mentor.find().sort({ name: 1 });
+}

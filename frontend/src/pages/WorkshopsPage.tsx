@@ -20,9 +20,9 @@ export function WorkshopsPage() {
       />
       <Container className="py-12 md:py-16">
         {workshopsQuery.isLoading ? (
-          <div className="grid gap-5 md:grid-cols-2">
-            <Skeleton className="h-56" />
-            <Skeleton className="h-56" />
+          <div className="grid gap-5">
+            <Skeleton className="h-72" />
+            <Skeleton className="h-72" />
           </div>
         ) : null}
         {workshopsQuery.isError ? (
@@ -35,9 +35,9 @@ export function WorkshopsPage() {
           />
         ) : null}
         {!workshopsQuery.isLoading && !workshopsQuery.isError && published.length > 0 ? (
-          <div className="grid gap-5 md:grid-cols-2">
-            {published.map((workshop) => (
-              <WorkshopCard key={workshop.id} workshop={workshop} />
+          <div className="grid gap-5">
+            {published.map((workshop, index) => (
+              <WorkshopCard key={workshop.id} workshop={workshop} featured={index === 0} />
             ))}
           </div>
         ) : null}

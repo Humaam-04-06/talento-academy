@@ -36,6 +36,15 @@ interface PineconeStatsResponse {
   message?: string;
 }
 
+function requirePineconeConfig() {
+  try {
+    return getAiProviderConfig();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'AI provider is not configured';
+    throw new AiIntegrationError(message, 503, 'AI_NOT_CONFIGURED');
+  }
+}
+
 function pineconeHeaders(apiKey: string): HeadersInit {
   return {
     'Api-Key': apiKey,
@@ -56,7 +65,7 @@ export async function upsertVectors(
     return { upsertedCount: 0 };
   }
 
-  const config = getAiProviderConfig();
+  const config = requirePineconeConfig();
   const response = await fetchWithTimeout(`${indexBaseUrl(config.pinecone.indexHost)}/vectors/upsert`, {
     method: 'POST',
     headers: pineconeHeaders(config.pinecone.apiKey),
@@ -85,7 +94,7 @@ export async function queryVectors(
   filter?: Record<string, unknown>,
   namespace?: string
 ): Promise<PineconeQueryResult> {
-  const config = getAiProviderConfig();
+  const config = requirePineconeConfig();
   const response = await fetchWithTimeout(`${indexBaseUrl(config.pinecone.indexHost)}/query`, {
     method: 'POST',
     headers: pineconeHeaders(config.pinecone.apiKey),
@@ -122,7 +131,7 @@ export async function checkPineconeConnectivity(): Promise<{
   indexName: string;
   totalVectorCount: number;
 }> {
-  const config = getAiProviderConfig();
+  const config = requirePineconeConfig();
   const response = await fetchWithTimeout(`${indexBaseUrl(config.pinecone.indexHost)}/describe_index_stats`, {
     method: 'POST',
     headers: pineconeHeaders(config.pinecone.apiKey),

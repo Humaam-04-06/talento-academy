@@ -5,6 +5,7 @@ import {
   acceptTeacherInviteHandler,
   inviteTeacherHandler,
   login,
+  previewTeacherInviteHandler,
   register,
 } from './auth.controller';
 
@@ -20,6 +21,7 @@ router.post(
   authorizeRole('admin'),
   inviteTeacherHandler
 );
+router.get('/teachers/invite', previewTeacherInviteHandler);
 router.post('/teachers/accept-invite', acceptTeacherInviteHandler);
 
 export default router;

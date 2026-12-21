@@ -1,4 +1,9 @@
 import mongoose from 'mongoose';
+import { AdmissionApplication } from '../../../models/AdmissionApplication.model';
+import { Assignment } from '../../../models/Assignment.model';
+import { AssignmentSubmission } from '../../../models/AssignmentSubmission.model';
+import { Enrollment } from '../../../models/Enrollment.model';
+import { QuizAttempt } from '../../../models/QuizAttempt.model';
 
 export interface StudentLearningRecord {
   id: string;
@@ -13,6 +18,7 @@ export interface StudentLearningRecord {
 export interface StudentLearningContext {
   studentId: string;
   recordsAvailable: boolean;
+  authorizedCourseIds: string[];
   enrollments: StudentLearningRecord[];
   progress: StudentLearningRecord[];
   assignments: StudentLearningRecord[];
@@ -20,16 +26,6 @@ export interface StudentLearningContext {
   admissions: StudentLearningRecord[];
   note: string;
 }
-
-const STUDENT_FIELDS = ['student', 'studentId', 'user', 'userId', 'studentUser', 'owner'] as const;
-
-const COLLECTION_GROUPS = {
-  enrollments: ['enrollments', 'enrollment'],
-  progress: ['lessonprogresses', 'lessonprogress', 'progresses', 'progress', 'courseprogresses'],
-  assignments: ['assignments', 'assignmentsubmissions', 'submissions'],
-  quizHistory: ['quizattempts', 'quizattempt', 'quizresults', 'quizresult'],
-  admissions: ['admissionapplications', 'admissionapplication'],
-} as const;
 
 function asText(value: unknown): string | undefined {
   if (typeof value === 'string' && value.trim()) {
@@ -47,88 +43,127 @@ function asText(value: unknown): string | undefined {
   return undefined;
 }
 
-function summarize(kind: string, doc: Record<string, unknown>): StudentLearningRecord {
-  return {
-    id: String(doc._id ?? ''),
-    kind,
-    status: asText(doc.status),
-    title: asText(doc.title) ?? asText(doc.courseTitle) ?? asText(doc.name),
-    courseId: asText(doc.courseId) ?? asText(doc.course),
-    progress: asText(doc.progress) ?? asText(doc.completionPercent),
-    score: asText(doc.score) ?? asText(doc.marks),
-  };
+function populatedTitle(value: unknown): string | undefined {
+  if (value && typeof value === 'object' && 'title' in value) {
+    return asText((value as { title?: unknown }).title);
+  }
+  return undefined;
 }
 
-function studentFilter(studentId: string): Record<string, unknown> {
-  const objectId = mongoose.Types.ObjectId.isValid(studentId)
-    ? new mongoose.Types.ObjectId(studentId)
-    : null;
-  const clauses: Array<Record<string, unknown>> = [];
-  for (const field of STUDENT_FIELDS) {
-    clauses.push({ [field]: studentId });
-    if (objectId) {
-      clauses.push({ [field]: objectId });
-    }
+function populatedId(value: unknown): string | undefined {
+  if (!value) return undefined;
+  if (typeof value === 'object' && '_id' in value) {
+    return asText((value as { _id?: unknown })._id);
   }
-  return { $or: clauses };
-}
-
-async function listCollectionNames(): Promise<Set<string>> {
-  const db = mongoose.connection.db;
-  if (!db) {
-    return new Set();
-  }
-  const collections = await db.listCollections({}, { nameOnly: true }).toArray();
-  return new Set(collections.map((collection) => collection.name));
-}
-
-async function readOwnedRecords(
-  available: Set<string>,
-  names: readonly string[],
-  kind: string,
-  studentId: string
-): Promise<StudentLearningRecord[]> {
-  const db = mongoose.connection.db;
-  if (!db) {
-    return [];
-  }
-
-  const records: StudentLearningRecord[] = [];
-  for (const name of names) {
-    if (!available.has(name)) {
-      continue;
-    }
-    const docs = await db.collection(name).find(studentFilter(studentId)).limit(25).toArray();
-    for (const doc of docs) {
-      records.push(summarize(kind, doc as Record<string, unknown>));
-    }
-  }
-  return records;
+  return asText(value);
 }
 
 export async function loadStudentLearningContext(studentId: string): Promise<StudentLearningContext> {
-  const available = await listCollectionNames();
-  const [enrollments, progress, assignments, quizHistory, admissions] = await Promise.all([
-    readOwnedRecords(available, COLLECTION_GROUPS.enrollments, 'enrollment', studentId),
-    readOwnedRecords(available, COLLECTION_GROUPS.progress, 'progress', studentId),
-    readOwnedRecords(available, COLLECTION_GROUPS.assignments, 'assignment', studentId),
-    readOwnedRecords(available, COLLECTION_GROUPS.quizHistory, 'quiz', studentId),
-    readOwnedRecords(available, COLLECTION_GROUPS.admissions, 'admission', studentId),
+  if (!mongoose.Types.ObjectId.isValid(studentId)) {
+    return emptyContext(studentId, 'Authenticated student identity is invalid.');
+  }
+
+  const studentObjectId = new mongoose.Types.ObjectId(studentId);
+
+  const [enrollments, admissions, quizAttempts, submissions] = await Promise.all([
+    Enrollment.find({ student: studentObjectId }).populate('course', 'title').lean(),
+    AdmissionApplication.find({ user: studentObjectId }).populate('course', 'title').lean(),
+    QuizAttempt.find({ student: studentObjectId }).populate('quiz', 'title course').lean(),
+    AssignmentSubmission.find({ student: studentObjectId }).populate('assignment', 'title course').lean(),
   ]);
 
+  const enrollmentRecords: StudentLearningRecord[] = enrollments.map((item) => ({
+    id: String(item._id),
+    kind: 'enrollment',
+    status: item.status,
+    title: populatedTitle(item.course) ?? 'Enrolled course',
+    courseId: populatedId(item.course),
+  }));
+
+  const admissionRecords: StudentLearningRecord[] = admissions.map((item) => ({
+    id: String(item._id),
+    kind: 'admission',
+    status: item.status,
+    title: populatedTitle(item.course) ?? item.applicationId,
+    courseId: populatedId(item.course),
+  }));
+
+  const assignmentRecords: StudentLearningRecord[] = submissions.map((item) => {
+    const assignment = item.assignment as { title?: string; course?: unknown } | undefined;
+    return {
+      id: String(item._id),
+      kind: 'assignment',
+      status: item.status,
+      title: assignment?.title ?? 'Assignment submission',
+      courseId: populatedId(assignment?.course),
+      score: item.score !== undefined ? String(item.score) : undefined,
+    };
+  });
+
+  const quizRecords: StudentLearningRecord[] = quizAttempts.map((item) => {
+    const quiz = item.quiz as { title?: string; course?: unknown } | undefined;
+    return {
+      id: String(item._id),
+      kind: 'quiz',
+      status: item.status,
+      title: quiz?.title ?? `Quiz attempt ${item.attemptNumber}`,
+      courseId: populatedId(quiz?.course),
+    };
+  });
+
+  const authorizedCourseIds = [
+    ...new Set(
+      enrollmentRecords
+        .filter((record) => record.status === 'ACTIVE' || record.status === 'COMPLETED')
+        .map((record) => record.courseId)
+        .filter((value): value is string => Boolean(value))
+    ),
+  ];
+
+  const publishedAssignments = authorizedCourseIds.length
+    ? await Assignment.find({ course: { $in: authorizedCourseIds }, status: 'PUBLISHED' }).lean()
+    : [];
+  const publishedAssignmentRecords: StudentLearningRecord[] = publishedAssignments.map((item) => ({
+    id: String(item._id),
+    kind: 'assignment',
+    status: item.status,
+    title: item.title,
+    courseId: String(item.course),
+  }));
+
   const recordsAvailable =
-    enrollments.length + progress.length + assignments.length + quizHistory.length + admissions.length > 0;
+    enrollmentRecords.length +
+      admissionRecords.length +
+      quizRecords.length +
+      assignmentRecords.length +
+      publishedAssignmentRecords.length >
+    0;
 
   return {
     studentId,
     recordsAvailable,
-    enrollments,
-    progress,
-    assignments,
-    quizHistory,
-    admissions,
+    authorizedCourseIds,
+    enrollments: enrollmentRecords,
+    progress: [],
+    assignments: [...publishedAssignmentRecords, ...assignmentRecords],
+    quizHistory: quizRecords,
+    admissions: admissionRecords,
     note: recordsAvailable
-      ? 'Only this authenticated student identity and that student\'s own learning records are in scope. Other students are never included.'
+      ? 'Only this authenticated student identity and that student\'s own learning records are in scope. Other students are never included. Backend authorization is applied before any retrieved material is used.'
       : 'Only this authenticated student identity is in scope. No enrollment, progress, assignment, quiz, or admission records were found for this student. Other students are never included.',
+  };
+}
+
+function emptyContext(studentId: string, note: string): StudentLearningContext {
+  return {
+    studentId,
+    recordsAvailable: false,
+    authorizedCourseIds: [],
+    enrollments: [],
+    progress: [],
+    assignments: [],
+    quizHistory: [],
+    admissions: [],
+    note,
   };
 }
