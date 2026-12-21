@@ -1,13 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { generateChatCompletion } from '../../integrations/llm.client';
 import { AppError } from '../../utils/apiResponse';
+import {
+  parseGeneratedInterviewQuestions,
+  parseInterviewEvaluationOutput,
+} from './interview.validation';
 import type {
   GeneratedInterviewQuestion,
   InterviewEvaluationDTO,
   InterviewEvaluationInput,
-  InterviewFeedbackDTO,
-  InterviewQuestionDTO,
-  InterviewQuestionEvaluationDTO,
   InterviewQuestionGenerationDTO,
   InterviewQuestionGenerationInput,
 } from './interview.types';
@@ -47,82 +48,6 @@ function validateGenerationInput(input: InterviewQuestionGenerationInput): void 
   }
 }
 
-function invalidAiResponse(): AppError {
-  return new AppError('The AI returned an invalid interview response', 502, 'INTERVIEW_INVALID_AI_RESPONSE');
-}
-
-function parseJson(content: string): unknown {
-  try {
-    return JSON.parse(content);
-  } catch {
-    throw invalidAiResponse();
-  }
-}
-
-function parseGeneratedQuestions(content: string, questionCount: number): GeneratedInterviewQuestion[] {
-  const parsed = parseJson(content);
-  if (!isRecord(parsed) || !Array.isArray(parsed.questions) || parsed.questions.length !== questionCount) {
-    throw invalidAiResponse();
-  }
-
-  return parsed.questions.map((value: unknown) => {
-    if (!isRecord(value) || !isText(value.prompt) || !Array.isArray(value.evaluationCriteria) || value.evaluationCriteria.length === 0) {
-      throw invalidAiResponse();
-    }
-    const question: InterviewQuestionDTO = { questionId: randomUUID(), prompt: value.prompt.trim() };
-    const evaluationCriteria = value.evaluationCriteria.map((criterion: unknown) => {
-      if (!isRecord(criterion) || !isText(criterion.name) || !isText(criterion.description) || typeof criterion.maximumScore !== 'number' || !Number.isFinite(criterion.maximumScore) || criterion.maximumScore <= 0) {
-        throw invalidAiResponse();
-      }
-      return { name: criterion.name.trim(), description: criterion.description.trim(), maximumScore: criterion.maximumScore };
-    });
-    return { question, evaluationCriteria };
-  });
-}
-
-function parseEvaluation(content: string, questions: GeneratedInterviewQuestion[]): {
-  evaluations: InterviewQuestionEvaluationDTO[];
-  feedback: InterviewFeedbackDTO;
-  overallEvaluation: string;
-} {
-  const parsed = parseJson(content);
-  if (!isRecord(parsed) || !Array.isArray(parsed.questionEvaluations) || !isRecord(parsed.feedback) || !isText(parsed.overallEvaluation)) {
-    throw invalidAiResponse();
-  }
-
-  const maxScores = new Map(questions.map(({ question, evaluationCriteria }) => [
-    question.questionId,
-    evaluationCriteria.reduce((sum, criterion) => sum + criterion.maximumScore, 0),
-  ]));
-  const seen = new Set<string>();
-  const evaluations: InterviewQuestionEvaluationDTO[] = parsed.questionEvaluations.map((value: unknown) => {
-    if (!isRecord(value) || !isText(value.questionId) || !isText(value.feedback) || typeof value.score !== 'number' || !Number.isFinite(value.score)) {
-      throw invalidAiResponse();
-    }
-    const maximumScore = maxScores.get(value.questionId);
-    if (maximumScore === undefined || seen.has(value.questionId) || value.score < 0 || value.score > maximumScore) {
-      throw invalidAiResponse();
-    }
-    seen.add(value.questionId);
-    return { questionId: value.questionId, score: value.score, maximumScore, feedback: value.feedback.trim() };
-  });
-  if (seen.size !== questions.length || evaluations.length !== questions.length) throw invalidAiResponse();
-
-  const stringList = (value: unknown): string[] => {
-    if (!Array.isArray(value) || !value.every(isText)) throw invalidAiResponse();
-    return value.map((entry: string) => entry.trim());
-  };
-  return {
-    evaluations,
-    feedback: {
-      strengths: stringList(parsed.feedback.strengths),
-      weaknesses: stringList(parsed.feedback.weaknesses),
-      improvementSuggestions: stringList(parsed.feedback.improvementSuggestions),
-    },
-    overallEvaluation: parsed.overallEvaluation.trim(),
-  };
-}
-
 /**
  * Binds interview evaluation to a server-side question/rubric store. A durable
  * implementation is required before this feature can work across requests.
@@ -142,7 +67,7 @@ export function createInterviewService(store: InterviewQuestionSetStore): Interv
         temperature: 0.3,
         maxTokens: Math.max(800, input.questionCount * 500),
       });
-      const generated = parseGeneratedQuestions(completion.content, input.questionCount);
+      const generated = parseGeneratedInterviewQuestions(completion.content, input.questionCount);
       const interviewId = randomUUID();
       await store.save(interviewId, generated);
       return {
@@ -194,7 +119,7 @@ export function createInterviewService(store: InterviewQuestionSetStore): Interv
         temperature: 0.1,
         maxTokens: 1400,
       });
-      const result = parseEvaluation(completion.content, questions);
+      const result = parseInterviewEvaluationOutput(completion.content, questions);
       return {
         interviewId: input.interviewId,
         questionEvaluations: result.evaluations,

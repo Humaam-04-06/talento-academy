@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { generateChatCompletion } from '../../integrations/llm.client';
 import { AppError } from '../../utils/apiResponse';
+import { parseGeneratedAssessmentOutput } from './assessment.validation';
 import type {
   AssessmentGenerationDTO,
   AssessmentGenerationInput,
-  AssessmentQuestionDTO,
   AssessmentResultDTO,
   AssessmentSubmissionInput,
   GeneratedAssessmentQuestion,
@@ -45,52 +45,6 @@ function validateGenerationInput(input: AssessmentGenerationInput): void {
   }
 }
 
-function invalidAiResponse(): AppError {
-  return new AppError('The AI returned an invalid assessment response', 502, 'ASSESSMENT_INVALID_AI_RESPONSE');
-}
-
-function parseGeneratedQuestions(content: string, questionCount: number): GeneratedAssessmentQuestion[] {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(content);
-  } catch {
-    throw invalidAiResponse();
-  }
-  if (!isRecord(parsed) || !Array.isArray(parsed.questions) || parsed.questions.length !== questionCount) {
-    throw invalidAiResponse();
-  }
-
-  return parsed.questions.map((value: unknown) => {
-    if (!isRecord(value) || !isText(value.prompt) || value.prompt.trim().length > 2000 || !Array.isArray(value.options) || value.options.length < 2 || value.options.length > 10 || typeof value.correctOptionIndex !== 'number' || !Number.isInteger(value.correctOptionIndex) || !isText(value.explanation) || value.explanation.trim().length > 3000) {
-      throw invalidAiResponse();
-    }
-    if (typeof value.points !== 'number' || !Number.isFinite(value.points) || value.points <= 0) {
-      throw invalidAiResponse();
-    }
-    const options = value.options.map((option: unknown) => {
-      if (!isRecord(option) || !isText(option.text) || option.text.trim().length > 500) throw invalidAiResponse();
-      return { optionId: randomUUID(), text: option.text.trim() };
-    });
-    const distinctOptions = new Set(options.map(({ text }) => text.toLocaleLowerCase()));
-    if (distinctOptions.size !== options.length) throw invalidAiResponse();
-    if (value.correctOptionIndex < 0 || value.correctOptionIndex >= options.length) throw invalidAiResponse();
-    const question: AssessmentQuestionDTO = {
-      questionId: randomUUID(),
-      prompt: value.prompt.trim(),
-      options,
-      points: value.points,
-    };
-    return {
-      question,
-      answerKey: {
-        questionId: question.questionId,
-        correctOptionId: options[value.correctOptionIndex].optionId,
-        explanation: value.explanation.trim(),
-      },
-    };
-  });
-}
-
 /**
  * Requires server-side storage so submissions can resolve to the original,
  * private answer keys. No persistence adapter is provided by this module.
@@ -110,7 +64,7 @@ export function createAssessmentService(store: AssessmentStore): AssessmentServi
         temperature: 0.2,
         maxTokens: Math.max(900, input.questionCount * 400),
       });
-      const generated = parseGeneratedQuestions(completion.content, input.questionCount);
+      const generated = parseGeneratedAssessmentOutput(completion.content, input.questionCount);
       const assessmentId = randomUUID();
       await store.save(assessmentId, generated);
       return {

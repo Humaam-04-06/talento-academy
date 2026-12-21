@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import type { CourseLevel } from '../../models/Course.model';
 import { AppError, sendError, sendSuccess } from '../../utils/apiResponse';
-import { generateLearningPath as generateLearningPathService } from './learningPath.service';
+import { generateLearningPath as generateLearningPathService, type LearningPathService } from './learningPath.service';
 import type { LearningPathGenerationInput, LearningPathSkill } from './learningPath.types';
 
 const MAX_LEARNING_GOAL_CHARACTERS = 1000;
@@ -51,25 +51,32 @@ function parseGenerationInput(body: unknown): LearningPathGenerationInput | unde
   };
 }
 
-export async function generateLearningPath(req: Request, res: Response): Promise<Response> {
-  const input = parseGenerationInput(req.body);
-  if (!input) {
-    return sendError(
-      res,
-      400,
-      'Provide a learning goal, valid skills and interests arrays, and positive weekly hours',
-      'VALIDATION_ERROR'
-    );
-  }
-
-  try {
-    const learningPath = await generateLearningPathService(input);
-    return sendSuccess(res, 200, learningPath);
-  } catch (error) {
-    if (error instanceof AppError) {
-      return sendError(res, error.statusCode, error.message, error.code);
+export function createLearningPathController(service: LearningPathService) {
+  return async function generateLearningPath(req: Request, res: Response): Promise<Response> {
+    const input = parseGenerationInput(req.body);
+    if (!input) {
+      return sendError(
+        res,
+        400,
+        'Provide a learning goal, valid skills and interests arrays, and positive weekly hours',
+        'VALIDATION_ERROR'
+      );
     }
-    console.error('[learningPath.generateLearningPath] Unexpected error:', error);
-    return sendError(res, 500, 'Internal server error', 'INTERNAL_SERVER_ERROR');
-  }
+
+    try {
+      if (!req.user) throw new AppError('Authentication is required', 401, 'AUTH_REQUIRED');
+      const learningPath = await service.generateLearningPath(input, req.user.id);
+      return sendSuccess(res, 200, learningPath);
+    } catch (error) {
+      if (error instanceof AppError) {
+        return sendError(res, error.statusCode, error.message, error.code);
+      }
+      console.error('[learningPath.generateLearningPath] Unexpected error:', error);
+      return sendError(res, 500, 'Internal server error', 'INTERNAL_SERVER_ERROR');
+    }
+  };
 }
+
+export const generateLearningPath = createLearningPathController({
+  generateLearningPath: generateLearningPathService,
+});
