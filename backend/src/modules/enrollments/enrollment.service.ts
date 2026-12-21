@@ -174,3 +174,11 @@ export async function updateEnrollmentStatus(
     .populate('batch', 'name status schedule')
     .populate('application', 'applicationId status');
 }
+
+export async function listMyEnrollments(studentId: string) {
+  return Enrollment.find({ student: studentId })
+    .populate('course', 'title category level duration thumbnail status')
+    .populate('batch', 'name status schedule')
+    .populate('application', 'applicationId status')
+    .sort({ createdAt: -1 });
+}

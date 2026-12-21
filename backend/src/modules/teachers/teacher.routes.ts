@@ -2,31 +2,25 @@ import { Router } from 'express';
 import { authenticate } from '../../middleware/authenticate';
 import { authorizeRole } from '../../middleware/authorizeRole';
 import {
-  getMyTeacherBatches,
-  getMyTeacherCourses,
-  getMyTeacherProfile,
-  getMyTeacherStudents,
-  patchMyTeacherProfile,
-  postTeacherAssignment,
-} from '../lms/lms.controller';
-import {
   deactivateTeacherHandler,
+  getMyTeacherBatchesHandler,
+  getMyTeacherCoursesHandler,
+  getMyTeacherProfileHandler,
+  getMyTeacherStudentsHandler,
   getTeacherDetailHandler,
   getTeachersHandler,
+  patchMyTeacherProfileHandler,
   updateTeacherHandler,
 } from './teacher.controller';
 
 const router = Router();
 
 // Teacher self-service routes (must come before /:teacherId)
-router.get('/me', authenticate, authorizeRole('teacher'), getMyTeacherProfile);
-router.patch('/me', authenticate, authorizeRole('teacher'), patchMyTeacherProfile);
-router.get('/me/courses', authenticate, authorizeRole('teacher'), getMyTeacherCourses);
-router.get('/me/batches', authenticate, authorizeRole('teacher'), getMyTeacherBatches);
-router.get('/me/students', authenticate, authorizeRole('teacher'), getMyTeacherStudents);
-
-// Legacy compatibility route used by existing frontend
-router.post('/assignments', authenticate, authorizeRole('admin'), postTeacherAssignment);
+router.get('/me', authenticate, authorizeRole('teacher'), getMyTeacherProfileHandler);
+router.patch('/me', authenticate, authorizeRole('teacher'), patchMyTeacherProfileHandler);
+router.get('/me/courses', authenticate, authorizeRole('teacher'), getMyTeacherCoursesHandler);
+router.get('/me/batches', authenticate, authorizeRole('teacher'), getMyTeacherBatchesHandler);
+router.get('/me/students', authenticate, authorizeRole('teacher'), getMyTeacherStudentsHandler);
 
 // Admin-only teacher management
 router.get('/', authenticate, authorizeRole('admin'), getTeachersHandler);

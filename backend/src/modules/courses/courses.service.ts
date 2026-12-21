@@ -5,7 +5,7 @@ import { CourseModule } from '../../models/CourseModule.model';
 import { LearningMaterial, MaterialType } from '../../models/LearningMaterial.model';
 import { Lesson } from '../../models/Lesson.model';
 import { AppError } from '../../utils/apiResponse';
-import { syncAcademyLifecycle } from '../lms/lifecycle';
+import { syncAcademyLifecycle } from '../../utils/academyLifecycle';
 
 function ensureValidObjectId(id: string, label: string): void {
   if (!mongoose.Types.ObjectId.isValid(id)) {

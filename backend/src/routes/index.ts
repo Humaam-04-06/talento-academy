@@ -10,7 +10,7 @@ import enrollmentRoutes from '../modules/enrollments/enrollment.routes';
 import faqsRoutes from '../modules/faqs/faqs.routes';
 import inquiriesRoutes from '../modules/inquiries/inquiries.routes';
 import learningPathRoutes from '../modules/learning-path/learningPath.routes';
-import { studentsRouter } from '../modules/lms/lms.routes';
+import studentsRouter from '../modules/students/student.routes';
 import mentorsRoutes from '../modules/mentors/mentors.routes';
 import quizRoutes from '../modules/quizzes/quiz.routes';
 import teacherRoutes from '../modules/teachers/teacher.routes';

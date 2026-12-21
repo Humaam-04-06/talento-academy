@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { AppError, sendError, sendSuccess } from '../../utils/apiResponse';
 import {
   listEnrollments,
+  listMyEnrollments,
   placeStudentInBatch,
   updateEnrollmentStatus,
 } from './enrollment.service';
@@ -52,6 +53,14 @@ export async function placeStudentInBatchHandler(req: Request, res: Response): P
     return sendSuccess(res, 201, enrollment);
   } catch (error) {
     return handleError(res, error, 'place');
+  }
+}
+
+export async function getMyEnrollmentsHandler(req: Request, res: Response): Promise<Response> {
+  try {
+    return sendSuccess(res, 200, await listMyEnrollments(req.user!.id));
+  } catch (error) {
+    return handleError(res, error, 'me');
   }
 }
 

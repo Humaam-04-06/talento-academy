@@ -11,7 +11,7 @@ import { Enrollment } from '../../models/Enrollment.model';
 import { StudentProfile } from '../../models/StudentProfile.model';
 import { User } from '../../models/User.model';
 import { AppError } from '../../utils/apiResponse';
-import { syncAcademyLifecycle } from '../lms/lifecycle';
+import { syncAcademyLifecycle } from '../../utils/academyLifecycle';
 import { SubmitAdmissionInput } from './admission.validation';
 
 const SALT_ROUNDS = 10;
