@@ -277,3 +277,56 @@ paths:
       summary: Grade student submission (assigned teacher or admin)
       security: [{ bearerAuth: [] }]
       responses: { '200': { description: Submission graded } }
+  /api/workshops:
+    get:
+      summary: List published workshops (public)
+      responses: { '200': { description: Published workshops } }
+    post:
+      summary: Create workshop with optional Cloudinary thumbnail (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, description, schedule, mentor]
+              properties:
+                title: { type: string }
+                description: { type: string }
+                schedule:
+                  type: object
+                  required: [startDate]
+                  properties:
+                    startDate: { type: string, format: date-time }
+                    endDate: { type: string, format: date-time }
+                    timeSlot: { type: string }
+                    timezone: { type: string }
+                format: { type: string, enum: [online, in-person, hybrid] }
+                mentor: { type: string }
+                thumbnail: { type: string, description: Base64 data:image/* (uploaded to Cloudinary) or http(s) URL }
+                isPublished: { type: boolean }
+      responses: { '201': { description: Workshop created } }
+  /api/workshops/admin:
+    get:
+      summary: List all workshops including drafts (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: All workshops } }
+  /api/workshops/{workshopId}:
+    get:
+      summary: Get single workshop (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Workshop detail } }
+    patch:
+      summary: Update workshop including thumbnail (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Workshop updated } }
+    delete:
+      summary: Delete workshop (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Workshop deleted } }
+  /api/workshops/{workshopId}/publish:
+    patch:
+      summary: Publish or unpublish workshop (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Workshop publish state updated } }
