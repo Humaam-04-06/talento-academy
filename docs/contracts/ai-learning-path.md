@@ -72,7 +72,7 @@ The generation input does not include a current course, module, lesson, course c
 
 Moiz's backend work must define the relevant course/module/lesson and learner-progress APIs and their ownership/access rules before those data can be added to generation or used for persisted tracking. No database fields or endpoint paths are specified here.
 
-The current shared AI contract document, `contracts/ai-api-contracts.md`, documents Course Advisor and Academy Assistant only. This feature's route is not registered in `app.ts` or the shared route index; its final application URL remains unconfirmed.
+Course Advisor and Academy Assistant are documented in `docs/contracts/ai-course-advisor.md` and `docs/contracts/ai-academy-assistant.md`. This feature's route is not registered in `app.ts` or the shared route index; its final application URL remains unconfirmed.
 
 ## Errors
 

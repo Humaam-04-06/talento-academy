@@ -130,4 +130,4 @@ interface InterviewService {
 - Moiz must provide a durable `InterviewQuestionSetStore` implementation and define ownership, expiry, and history requirements.
 - Authentication and authorization are not applied by the current interview router/controller.
 - The router is exported for integration but is not mounted in the application.
-- The shared `contracts/ai-api-contracts.md` currently documents Course Advisor and Academy Assistant, not Mock Interview.
+- Course Advisor and Academy Assistant are documented in `docs/contracts/`, separately from this Mock Interview contract.
