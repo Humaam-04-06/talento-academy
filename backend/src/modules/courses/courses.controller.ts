@@ -15,6 +15,8 @@ import {
   listAllCourses,
   listPublicCourses,
   publishCourse,
+  reorderCourseModules,
+  reorderModuleLessons,
   updateCourse,
   updateCourseModule,
   updateLearningMaterial,
@@ -194,6 +196,30 @@ export async function deleteMaterialHandler(req: Request, res: Response): Promis
     return sendSuccess(res, 200, await deleteLearningMaterial(String(req.params.materialId)));
   } catch (error) {
     return handleError(res, error, 'deleteMaterial');
+  }
+}
+
+export async function reorderModulesHandler(req: Request, res: Response): Promise<Response> {
+  try {
+    return sendSuccess(
+      res,
+      200,
+      await reorderCourseModules(String(req.params.courseId), req.body?.items)
+    );
+  } catch (error) {
+    return handleError(res, error, 'reorderModules');
+  }
+}
+
+export async function reorderLessonsHandler(req: Request, res: Response): Promise<Response> {
+  try {
+    return sendSuccess(
+      res,
+      200,
+      await reorderModuleLessons(String(req.params.moduleId), req.body?.items)
+    );
+  } catch (error) {
+    return handleError(res, error, 'reorderLessons');
   }
 }
 

@@ -6,7 +6,11 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "seed": "tsx src/scripts/seed.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit",
+    "test": "tsx --test src/tests/lms/*.test.ts src/tests/rag/*.test.ts src/tests/ai-features/*.test.ts tests/rag/*.test.ts"
   },
   "keywords": [],
   "author": "Moiz Ahmed",
