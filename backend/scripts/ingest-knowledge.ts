@@ -6,6 +6,13 @@ import { chunkText, type TextChunk } from '../src/rag/chunker';
 import { createChunkMetadata, toPineconeMetadata } from '../src/rag/metadata';
 import { mapApprovedSources, type NormalizedKnowledgeSource } from '../src/rag/sourceMapper';
 
+export interface IngestionAdapters {
+  embedTexts: typeof embedTexts;
+  upsertVectors: typeof upsertVectors;
+}
+
+const sharedAdapters: IngestionAdapters = { embedTexts, upsertVectors };
+
 interface IngestionConfig {
   sourceRoot: string;
   maxCharacters: number;
@@ -171,7 +178,8 @@ export function validateEmbeddingVectors(vectors: number[][], expectedCount: num
 
 async function ingestSource(
   source: NormalizedKnowledgeSource,
-  config: IngestionConfig
+  config: IngestionConfig,
+  adapters: IngestionAdapters
 ): Promise<SourceResult> {
   let stage = 'source validation';
   let attemptedChunks = 0;
@@ -203,7 +211,7 @@ async function ingestSource(
       const chunkBatch = uniqueChunks.slice(start, start + config.batchSize);
 
       stage = `embedding batch ${batchNumber}`;
-      const embeddings = await embedTexts(chunkBatch.map(({ chunk }) => chunk.text));
+      const embeddings = await adapters.embedTexts(chunkBatch.map(({ chunk }) => chunk.text));
       validateEmbeddingVectors(
         embeddings.map(({ vector }) => vector),
         chunkBatch.length
@@ -220,7 +228,7 @@ async function ingestSource(
       });
 
       stage = `Pinecone upsert batch ${batchNumber}`;
-      const result = await upsertVectors(vectors);
+      const result = await adapters.upsertVectors(vectors);
       if (result.upsertedCount !== vectors.length) {
         throw new IngestionError('Pinecone upsert count did not match the submitted batch size');
       }
@@ -244,7 +252,7 @@ async function ingestSource(
   }
 }
 
-export async function runKnowledgeIngestion(): Promise<number> {
+export async function runKnowledgeIngestion(adapters: IngestionAdapters = sharedAdapters): Promise<number> {
   const sources = mapApprovedSources();
   if (sources.length === 0) {
     console.log('No approved knowledge sources are registered; nothing was ingested.');
@@ -255,7 +263,7 @@ export async function runKnowledgeIngestion(): Promise<number> {
   const config = loadConfig();
   const results: SourceResult[] = [];
   for (const source of sources) {
-    results.push(await ingestSource(source, config));
+    results.push(await ingestSource(source, config, adapters));
   }
 
   const successful = results.filter(({ success }) => success).length;
