@@ -8,6 +8,16 @@ import { PasswordField } from '@/components/ui/PasswordField';
 import { useAuth } from '@/features/authentication/AuthProvider';
 import { ApiError } from '@/services/api';
 import { acceptTeacherInvite, previewTeacherInvite } from '@/services/teacherApi';
+import { PasswordChecklist } from '@/features/authentication/PasswordChecklist';
+import {
+  compactErrors,
+  hasErrors,
+  PASSWORD_HINT,
+  validateConfirmPassword,
+  validateEmail,
+  validateName,
+  validatePassword,
+} from '@/utils/validation';
 
 export function TeacherAcceptInvitePage() {
   const [params] = useSearchParams();
@@ -19,6 +29,7 @@ export function TeacherAcceptInvitePage() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [formError, setFormError] = useState<string>();
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
 
   const inviteQuery = useQuery({
@@ -38,7 +49,7 @@ export function TeacherAcceptInvitePage() {
   return (
     <div>
       <p className="text-sm font-semibold uppercase tracking-[0.18em] text-lime">Teacher account</p>
-      <h2 className="mt-3 font-display text-4xl">Activate your teaching account</h2>
+      <h2 className="mt-3 font-display text-[2rem] leading-tight">Activate your teaching account</h2>
       <p className="mt-3 text-muted">Confirm your details, set a password, and join the teacher dashboard.</p>
       {!token ? <p className="mt-6 text-sm text-red-300">This invitation link is missing or incomplete.</p> : null}
       {inviteQuery.isError ? (
@@ -50,10 +61,14 @@ export function TeacherAcceptInvitePage() {
         className="mt-8 grid gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (password !== confirmPassword) {
-            setFormError('Passwords do not match.');
-            return;
-          }
+          const errors = compactErrors({
+            name: validateName(name),
+            email: validateEmail(email),
+            password: validatePassword(password),
+            confirmPassword: validateConfirmPassword(password, confirmPassword),
+          });
+          setFieldErrors(errors as Record<string, string>);
+          if (hasErrors(errors)) return;
           setLoading(true);
           setFormError(undefined);
           void acceptTeacherInvite({ token, name, email, password })
@@ -67,12 +82,14 @@ export function TeacherAcceptInvitePage() {
             .finally(() => setLoading(false));
         }}
       >
-        <Input label="Full name" value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" />
-        <Input label="Email address" type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" />
-        <PasswordField label="Password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" />
+        <Input label="Full name" value={name} error={fieldErrors.name} onChange={(event) => setName(event.target.value)} autoComplete="name" />
+        <Input label="Email address" type="email" value={email} error={fieldErrors.email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" />
+        <PasswordField label="Password" value={password} error={fieldErrors.password} hint={PASSWORD_HINT} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" />
+        <PasswordChecklist password={password} />
         <PasswordField
           label="Confirm password"
           value={confirmPassword}
+          error={fieldErrors.confirmPassword}
           onChange={(event) => setConfirmPassword(event.target.value)}
           autoComplete="new-password"
         />
@@ -80,7 +97,7 @@ export function TeacherAcceptInvitePage() {
         <Button
           type="submit"
           loading={loading || inviteQuery.isLoading}
-          disabled={!token || name.trim().length < 2 || !email || password.length < 8 || inviteQuery.isError}
+          disabled={!token || inviteQuery.isError}
         >
           Activate account
         </Button>

@@ -32,13 +32,23 @@ export async function createBatch(
     endDate: string;
     timeSlot?: string;
     days?: string[];
+    teacherIds?: string[];
   },
   token?: string | null
 ) {
   return apiRequest<BatchRecord>('/api/batches', {
     method: 'POST',
     headers: authHeaders(token),
-    body: JSON.stringify(payload),
+    body: JSON.stringify({
+      ...payload,
+      teacherIds: payload.teacherIds?.length ? payload.teacherIds : undefined,
+      schedule: {
+        startDate: payload.startDate,
+        endDate: payload.endDate,
+        timeSlot: payload.timeSlot,
+        days: payload.days,
+      },
+    }),
   });
 }
 
@@ -58,6 +68,14 @@ export async function updateBatch(
   return apiRequest<BatchRecord>(`/api/batches/${batchId}`, {
     method: 'PATCH',
     headers: authHeaders(token),
-    body: JSON.stringify(payload),
+    body: JSON.stringify({
+      ...payload,
+      schedule: {
+        startDate: payload.startDate,
+        endDate: payload.endDate,
+        timeSlot: payload.timeSlot,
+        days: payload.days,
+      },
+    }),
   });
 }

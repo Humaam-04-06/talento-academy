@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
@@ -9,19 +9,18 @@ import { FormError } from '@/components/ui/FormError';
 import { Input } from '@/components/ui/Input';
 import { PasswordField } from '@/components/ui/PasswordField';
 import { useAuth } from '@/features/authentication/AuthProvider';
-import { getPasswordStrength } from '@/features/authentication/passwordStrength';
+import { PasswordChecklist } from '@/features/authentication/PasswordChecklist';
+import { PASSWORD_HINT, validatePassword } from '@/utils/validation';
 import { ApiError } from '@/services/api';
 
 const signupSchema = z
   .object({
-    name: z.string().min(2, 'Enter your full name').max(100, 'Name cannot exceed 100 characters'),
-    email: z.string().email('Enter a valid email'),
-    password: z
-      .string()
-      .min(8, 'Use at least 8 characters')
-      .regex(/[A-Z]/, 'Add an uppercase letter')
-      .regex(/[a-z]/, 'Add a lowercase letter')
-      .regex(/\d/, 'Add a number'),
+    name: z.string().trim().min(2, 'Enter your full name').max(100, 'Name cannot exceed 100 characters'),
+    email: z.string().trim().min(1, 'Enter your email address').email('Enter a valid email address'),
+    password: z.string().superRefine((value, ctx) => {
+      const message = validatePassword(value);
+      if (message) ctx.addIssue({ code: 'custom', message });
+    }),
     confirmPassword: z.string().min(1, 'Confirm your password'),
     terms: z.boolean().refine((value) => value, 'Accept the terms to continue'),
   })
@@ -54,7 +53,6 @@ export function SignupForm() {
   });
 
   const password = watch('password');
-  const strength = useMemo(() => getPasswordStrength(password), [password]);
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(undefined);
@@ -77,29 +75,11 @@ export function SignupForm() {
       <PasswordField
         label="Password"
         autoComplete="new-password"
+        hint={PASSWORD_HINT}
         error={errors.password?.message}
         {...register('password')}
       />
-      <div>
-        <div className="mb-2 flex items-center justify-between text-sm">
-          <span className="text-muted">Password strength</span>
-          <span className="text-warm">{password ? strength.label : 'Not set'}</span>
-        </div>
-        <div className="grid grid-cols-4 gap-2">
-          {[1, 2, 3, 4].map((step) => (
-            <span
-              key={step}
-              className={`h-1.5 rounded-full ${strength.score >= step ? 'bg-lime' : 'bg-line'}`}
-            />
-          ))}
-        </div>
-        <ul className="mt-3 grid gap-1 text-xs text-muted">
-          <li>{strength.checks.length ? '✓' : '•'} At least 8 characters</li>
-          <li>{strength.checks.upper ? '✓' : '•'} One uppercase letter</li>
-          <li>{strength.checks.lower ? '✓' : '•'} One lowercase letter</li>
-          <li>{strength.checks.number ? '✓' : '•'} One number</li>
-        </ul>
-      </div>
+      <PasswordChecklist password={password} />
       <PasswordField
         label="Confirm password"
         autoComplete="new-password"

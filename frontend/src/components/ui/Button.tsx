@@ -40,7 +40,7 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition duration-200',
+        'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition duration-200',
         'focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-lime',
         'disabled:cursor-not-allowed',
         variantClasses[variant],

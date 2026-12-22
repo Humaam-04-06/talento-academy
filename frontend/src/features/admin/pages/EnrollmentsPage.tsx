@@ -7,7 +7,9 @@ import { FormError } from '@/components/ui/FormError';
 import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuth } from '@/features/authentication/AuthProvider';
-import { ApiError } from '@/services/api';
+import { useToast } from '@/features/feedback/ToastProvider';
+import { errorMessage } from '@/utils/errors';
+import { compactErrors, hasErrors, validateRequired } from '@/utils/validation';
 import { fetchAdminCourses } from '@/services/courseApi';
 import {
   createEnrollment,
@@ -18,10 +20,12 @@ import {
 
 export function AdminEnrollmentsPage() {
   const { token } = useAuth();
+  const toast = useToast();
   const queryClient = useQueryClient();
   const [studentId, setStudentId] = useState('');
   const [courseId, setCourseId] = useState('');
   const [formError, setFormError] = useState<string>();
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const enrollmentsQuery = useQuery({ queryKey: ['admin-enrollments'], queryFn: () => fetchEnrollments(token) });
   const studentsQuery = useQuery({ queryKey: ['admin-students'], queryFn: () => fetchStudents(token) });
@@ -31,17 +35,24 @@ export function AdminEnrollmentsPage() {
     mutationFn: () => createEnrollment({ studentId, courseId }, token),
     onSuccess: async () => {
       setFormError(undefined);
+      toast.success('Enrollment created', 'The student enrollment is now pending activation.');
       await queryClient.invalidateQueries({ queryKey: ['admin-enrollments'] });
     },
-    onError: (error) => setFormError(error instanceof ApiError ? error.message : 'Enrollment could not be created.'),
+    onError: (error) => {
+      const message = errorMessage(error, 'Enrollment could not be created.');
+      setFormError(message);
+      toast.error('Enrollment could not be created', message);
+    },
   });
 
   const statusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: 'ACTIVE' | 'COMPLETED' | 'DROPPED' }) =>
       updateEnrollmentStatus(id, status, token),
     onSuccess: async () => {
+      toast.success('Enrollment updated', 'The enrollment status was saved.');
       await queryClient.invalidateQueries({ queryKey: ['admin-enrollments'] });
     },
+    onError: (error) => toast.error('Enrollment could not be updated', errorMessage(error, 'Status update failed.')),
   });
 
   return (
@@ -53,11 +64,18 @@ export function AdminEnrollmentsPage() {
         className="mt-8 grid gap-4 rounded-[28px] border border-line bg-charcoal p-5 md:grid-cols-2"
         onSubmit={(event) => {
           event.preventDefault();
+          const errors = compactErrors({
+            studentId: validateRequired(studentId, 'Select a student.'),
+            courseId: validateRequired(courseId, 'Select a course.'),
+          });
+          setFieldErrors(errors as Record<string, string>);
+          if (hasErrors(errors)) return;
           createMutation.mutate();
         }}
       >
         <Select
           label="Student"
+          error={fieldErrors.studentId}
           value={studentId}
           onChange={(event) => setStudentId(event.target.value)}
           options={[
@@ -67,6 +85,7 @@ export function AdminEnrollmentsPage() {
         />
         <Select
           label="Course"
+          error={fieldErrors.courseId}
           value={courseId}
           onChange={(event) => setCourseId(event.target.value)}
           options={[

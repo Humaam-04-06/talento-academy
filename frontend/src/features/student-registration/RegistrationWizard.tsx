@@ -14,7 +14,9 @@ import { Textarea } from '@/components/ui/Textarea';
 import { learningGoals, learningInterests } from '@/data/demoContent';
 import { useAuth } from '@/features/authentication/AuthProvider';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { PasswordChecklist } from '@/features/authentication/PasswordChecklist';
 import { ApiError } from '@/services/api';
+import { PASSWORD_HINT, validatePassword } from '@/utils/validation';
 import { cn } from '@/utils/cn';
 import { transitionBase } from '@/utils/motion';
 
@@ -22,22 +24,25 @@ const PREFS_KEY = 'talento.registration.preferences';
 
 const schema = z
   .object({
-    name: z.string().min(2, 'Enter your full name').max(100, 'Name cannot exceed 100 characters'),
-    email: z.string().email('Enter a valid email'),
+    name: z.string().trim().min(2, 'Enter your full name').max(100, 'Name cannot exceed 100 characters'),
+    email: z.string().trim().min(1, 'Enter your email address').email('Enter a valid email address'),
     password: z.string(),
     interests: z.array(z.string()).min(1, 'Choose at least one learning interest'),
     skillLevel: z.enum(['beginner', 'intermediate', 'advanced']),
     goals: z.array(z.string()).min(1, 'Choose at least one learning goal'),
-    goalDetail: z.string().min(10, 'Share a short learning objective'),
+    goalDetail: z.string().trim().min(10, 'Share a short learning objective of at least 10 characters').max(1000, 'Learning objective cannot exceed 1000 characters'),
     consent: z.boolean().refine((value) => value, 'Consent is required'),
   })
   .superRefine((values, ctx) => {
-    if (values.password && values.password.length < 6) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['password'],
-        message: 'Password must be at least 6 characters',
-      });
+    if (values.password) {
+      const message = validatePassword(values.password);
+      if (message) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['password'],
+          message,
+        });
+      }
     }
   });
 
@@ -96,9 +101,12 @@ export function RegistrationWizard() {
   const goNext = async () => {
     const valid = await trigger(stepFields);
     if (!valid) return;
-    if (step === 0 && !isAuthenticated && getValues('password').length < 6) {
-      setError('password', { message: 'Password must be at least 6 characters' });
-      return;
+    if (step === 0 && !isAuthenticated) {
+      const message = validatePassword(getValues('password'));
+      if (message) {
+        setError('password', { message });
+        return;
+      }
     }
     setStep((current) => Math.min(current + 1, steps.length - 1));
   };
@@ -107,8 +115,9 @@ export function RegistrationWizard() {
     setFormError(undefined);
     try {
       if (!isAuthenticated) {
-        if (formValues.password.length < 6) {
-          setFormError('Password must be at least 6 characters');
+        const passwordError = validatePassword(formValues.password);
+        if (passwordError) {
+          setFormError(passwordError);
           setStep(0);
           return;
         }
@@ -179,12 +188,15 @@ export function RegistrationWizard() {
                     You are signed in as {user?.email}. Account details stay unchanged during this onboarding.
                   </p>
                 ) : (
-                  <PasswordField
-                    label="Password"
-                    hint="The academy account requires a password of at least 6 characters."
-                    error={errors.password?.message}
-                    {...register('password')}
-                  />
+                  <>
+                    <PasswordField
+                      label="Password"
+                      hint={PASSWORD_HINT}
+                      error={errors.password?.message}
+                      {...register('password')}
+                    />
+                    <PasswordChecklist password={watch('password')} />
+                  </>
                 )}
               </>
             ) : null}

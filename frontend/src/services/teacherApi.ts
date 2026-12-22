@@ -13,7 +13,11 @@ export interface TeacherRecord {
     profilePhoto?: string;
     availability?: string;
   } | null;
-  assignments?: Array<{ id: string; course?: { title?: string } | string }>;
+  assignments?: Array<{
+    id?: string;
+    _id?: string;
+    course?: { _id?: string; id?: string; title?: string } | string;
+  }>;
 }
 
 export interface TeacherInviteResult {
@@ -42,7 +46,7 @@ export async function assignTeacher(
   payload: { teacherId: string; courseId: string; batchId?: string },
   token?: string | null
 ) {
-  return apiRequest('/api/teachers/assignments', {
+  return apiRequest('/api/course-assignments', {
     method: 'POST',
     headers: authHeaders(token),
     body: JSON.stringify(payload),

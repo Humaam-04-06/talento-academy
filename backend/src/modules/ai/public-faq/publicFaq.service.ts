@@ -5,12 +5,14 @@ import { generateChatCompletion } from '../../../integrations/llm.client';
 import { AppError } from '../../../utils/apiResponse';
 import { AI_META_MARKER, asMarkdown, asString, parseJsonObjectOrFallback } from '../shared/aiJson';
 import { collectMarkdownStream } from '../shared/markdownStream';
+import { PUBLIC_FAQ_STYLE_RULES, isCasualMessage, stripCasualDiagrams } from '../shared/chatStyle';
 import {
   listPublicFaqs,
   listPublicMentors,
   listPublicWorkshops,
   listPublishedOpenCourses,
 } from '../shared/publicKnowledge';
+import { getChatbotPrompts, withAdminPrompt } from '../../settings/settings.service';
 import {
   AiLanguage,
   PublicFaqRequest,
@@ -18,8 +20,12 @@ import {
   PublicFaqSource,
 } from './publicFaq.types';
 
+function isCasualGreeting(message: string): boolean {
+  return isCasualMessage(message);
+}
+
 function validateRequest(input: PublicFaqRequest): void {
-  if (!input.message || typeof input.message !== 'string' || input.message.trim().length < 4) {
+  if (!input.message || typeof input.message !== 'string' || input.message.trim().length < 1) {
     throw new AppError('A question is required', 400, 'AI_PUBLIC_FAQ_INVALID_INPUT');
   }
   if (input.language && input.language !== 'en' && input.language !== 'ur') {
@@ -65,6 +71,8 @@ export async function answerPublicFaq(input: PublicFaqRequest): Promise<PublicFa
   const language: AiLanguage = input.language ?? 'en';
   const conversationId = input.conversationId?.trim() || `faq_${randomUUID()}`;
   const allowedSources = new Map<string, PublicFaqSource>();
+  const prompts = await getChatbotPrompts();
+  const faqRules = withAdminPrompt(PUBLIC_FAQ_STYLE_RULES, prompts.faqChatPrompt);
 
   for (const faq of faqs) {
     allowedSources.set(`faq:${faq.id}`, {
@@ -106,8 +114,9 @@ export async function answerPublicFaq(input: PublicFaqRequest): Promise<PublicFa
   if (allowedSources.size === 0) {
     return {
       conversationId,
-      answer:
-        'Approved public academy knowledge is not available yet. Please browse the public pages or send an inquiry.',
+      answer: isCasualGreeting(input.message)
+        ? 'Hi. I am the Talento Academy FAQ assistant. Ask me about this application, admissions, courses, workshops, or mentors.'
+        : 'Approved public academy knowledge is not available yet. Please browse the public pages or send an inquiry.',
       language,
       grounded: false,
       sources: [],
@@ -121,13 +130,13 @@ export async function answerPublicFaq(input: PublicFaqRequest): Promise<PublicFa
   try {
     const completion = await generateChatCompletion({
       json: true,
-      temperature: 0.1,
+      temperature: 0.4,
       maxTokens: 1200,
       messages: [
         {
           role: 'system',
           content:
-            'You are the public Talento Academy FAQ assistant. Answer only from the provided public academy knowledge. Never use or request student records, admission files, grades, teacher private data, or admin settings. If the answer is not in the public context, say that the information is not published. Return one JSON object only, with no surrounding markdown fence. Put Markdown only inside the answer string, including short headings, lists, and a mermaid diagram when a public process is easier to follow as a flow. JSON keys: answer, grounded, sources.',
+            `${faqRules} Return one JSON object only, with no surrounding markdown fence. Put Markdown only inside the answer string. JSON keys: answer, grounded, sources.`,
         },
         {
           role: 'user',
@@ -146,9 +155,11 @@ export async function answerPublicFaq(input: PublicFaqRequest): Promise<PublicFa
 
     return {
       conversationId,
-      answer:
+      answer: stripCasualDiagrams(
         asMarkdown(parsed.answer) ||
-        'That information is not available in the approved public academy knowledge.',
+          'That information is not available in the approved public academy knowledge.',
+        input.message
+      ),
       language,
       grounded: Boolean(parsed.grounded) && sources.length > 0,
       sources,
@@ -188,6 +199,8 @@ export async function streamPublicFaq(
   const language: AiLanguage = input.language ?? 'en';
   const conversationId = input.conversationId?.trim() || `faq_${randomUUID()}`;
   const allowedSources = new Map<string, PublicFaqSource>();
+  const prompts = await getChatbotPrompts();
+  const faqRules = withAdminPrompt(PUBLIC_FAQ_STYLE_RULES, prompts.faqChatPrompt);
 
   for (const faq of faqs) {
     allowedSources.set(`faq:${faq.id}`, {
@@ -227,8 +240,9 @@ export async function streamPublicFaq(
   }
 
   if (allowedSources.size === 0) {
-    const answer =
-      'Approved public academy knowledge is not available yet. Please browse the public pages or send an inquiry.';
+    const answer = isCasualGreeting(input.message)
+      ? 'Hi. I am the Talento Academy FAQ assistant. Ask me about this application, admissions, courses, workshops, or mentors.'
+      : 'Approved public academy knowledge is not available yet. Please browse the public pages or send an inquiry.';
     onToken(answer);
     return {
       conversationId,
@@ -245,14 +259,14 @@ export async function streamPublicFaq(
 
   try {
     const streamed = await collectMarkdownStream({
-      temperature: 0.1,
+      temperature: 0.4,
       maxTokens: 1200,
       onToken,
       messages: [
         {
           role: 'system',
           content:
-            `You are the public Talento Academy FAQ assistant. Answer only from the provided public academy knowledge. Never use or request student records, admission files, grades, teacher private data, or admin settings. If the answer is not in the public context, say that the information is not published. Write the answer as Markdown only, including short headings, lists, and a mermaid diagram when a public process is easier to follow as a flow. After the Markdown answer, write a new line with exactly ${AI_META_MARKER} and then one JSON object with keys grounded and sources.`,
+            `${faqRules} Write the answer as Markdown only. After the Markdown answer, write a new line with exactly ${AI_META_MARKER} and then one JSON object with keys grounded and sources.`,
         },
         {
           role: 'user',
@@ -269,9 +283,11 @@ export async function streamPublicFaq(
     const sources = mapSources(streamed.meta.sources, allowedSources);
     return {
       conversationId,
-      answer:
+      answer: stripCasualDiagrams(
         streamed.markdown ||
-        'That information is not available in the approved public academy knowledge.',
+          'That information is not available in the approved public academy knowledge.',
+        input.message
+      ),
       language,
       grounded: Boolean(streamed.meta.grounded) && sources.length > 0,
       sources,

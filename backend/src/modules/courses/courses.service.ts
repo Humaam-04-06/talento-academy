@@ -55,7 +55,7 @@ export async function getPublicCourseCurriculum(courseId: string) {
 
 export async function listAllCourses() {
   await syncAcademyLifecycle();
-  return Course.find().sort({ createdAt: -1 });
+  return Course.find({ status: { $ne: 'ARCHIVED' } }).sort({ createdAt: -1 });
 }
 
 export async function getAdminCourseCurriculum(courseId: string) {
@@ -65,7 +65,7 @@ export async function getAdminCourseCurriculum(courseId: string) {
     throw new AppError('Course not found', 404, 'COURSE_NOT_FOUND');
   }
 
-  const modules = await CourseModule.find({ course: course._id, isPublished: true }).sort({
+  const modules = await CourseModule.find({ course: course._id }).sort({
     sortOrder: 1,
   });
   const moduleIds = modules.map((mod) => mod._id);
@@ -94,6 +94,8 @@ export async function deleteCourseModule(moduleId: string) {
   await LearningMaterial.deleteMany({ lesson: { $in: lessonIds } });
   await Lesson.deleteMany({ module: mod._id });
   await mod.deleteOne();
+  const remaining = await CourseModule.find({ course: mod.course }).sort({ sortOrder: 1, createdAt: 1 });
+  await Promise.all(remaining.map((item, index) => CourseModule.updateOne({ _id: item._id }, { $set: { sortOrder: index + 1 } })));
   return { id: moduleId };
 }
 
@@ -209,12 +211,13 @@ export async function createCourseModule(
     throw new AppError('Course not found', 404, 'COURSE_NOT_FOUND');
   }
 
+  const existingCount = await CourseModule.countDocuments({ course: course._id });
   return CourseModule.create({
     course: course._id,
     title: input.title.trim(),
     description: input.description?.trim() ?? '',
-    sortOrder: typeof input.sortOrder === 'number' ? input.sortOrder : 0,
-    isPublished: input.isPublished ?? false,
+    sortOrder: existingCount + 1,
+    isPublished: input.isPublished ?? true,
   });
 }
 

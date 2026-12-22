@@ -357,6 +357,16 @@ paths:
       summary: Create quiz (assigned teacher)
       security: [{ bearerAuth: [] }]
       responses: { '201': { description: Quiz created } }
+  /api/quizzes/results:
+    get:
+      summary: List quiz results for quizzes owned by the authenticated teacher
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Teacher quiz results } }
+  /api/quizzes/modules/{courseId}:
+    get:
+      summary: List modules for a course assigned to the authenticated teacher
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Course modules } }
   /api/quizzes/{quizId}:
     get:
       summary: Get quiz for authenticated teacher or enrolled student
@@ -381,6 +391,16 @@ paths:
       summary: Submit quiz answers and persist scores
       security: [{ bearerAuth: [] }]
       responses: { '200': { description: Quiz submitted } }
+  /api/quizzes/{quizId}/warning:
+    post:
+      summary: Record a student quiz screen-leave warning
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Warning recorded; third warning cancels attempt } }
+  /api/quizzes/{quizId}/cancel:
+    post:
+      summary: Cancel an in-progress student quiz attempt
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Attempt cancelled } }
   /api/quizzes/{quizId}/results/me:
     get:
       summary: Get student's finalized and published result only

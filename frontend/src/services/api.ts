@@ -1,18 +1,19 @@
+const DEPLOYED_API_BASE_URL = 'https://api.minhafragrances.pk';
+
 function isLocalAddress(url: string): boolean {
   return /^(https?:\/\/)?(localhost|127\.0\.0\.1|\[::1\])(?::|\/|$)/i.test(url);
 }
 
 function resolveApiBaseUrl(): string {
   const configured = import.meta.env.VITE_API_BASE_URL?.trim();
-  if (configured && !(import.meta.env.PROD && isLocalAddress(configured))) {
+  if (configured) {
+    if (isLocalAddress(configured) && !import.meta.env.DEV) {
+      return DEPLOYED_API_BASE_URL;
+    }
     return configured.replace(/\/$/, '');
   }
 
-  if (import.meta.env.DEV) {
-    return 'http://localhost:5000';
-  }
-
-  return '';
+  return import.meta.env.DEV ? 'http://localhost:5000' : DEPLOYED_API_BASE_URL;
 }
 
 const API_BASE_URL = resolveApiBaseUrl();
@@ -53,7 +54,7 @@ function isSuccessBody<T>(value: unknown): value is ApiSuccessBody<T> {
 }
 
 export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
-  if (!API_BASE_URL || (import.meta.env.PROD && isLocalAddress(API_BASE_URL))) {
+  if (!API_BASE_URL || (!import.meta.env.DEV && isLocalAddress(API_BASE_URL))) {
     throw new ApiError('Academy server is not available on this deployment.', 0, 'API_UNAVAILABLE');
   }
 
@@ -63,6 +64,7 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
       ...init,
+      cache: init?.cache ?? 'no-store',
       headers: {
         ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
         ...(init?.headers ?? {}),
@@ -124,7 +126,7 @@ export async function apiStream<T>(
     onToken: (text: string) => void;
   }
 ): Promise<T> {
-  if (!API_BASE_URL || (import.meta.env.PROD && isLocalAddress(API_BASE_URL))) {
+  if (!API_BASE_URL || (!import.meta.env.DEV && isLocalAddress(API_BASE_URL))) {
     throw new ApiError('Academy server is not available on this deployment.', 0, 'API_UNAVAILABLE');
   }
 
@@ -132,6 +134,7 @@ export async function apiStream<T>(
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
       ...init,
+      cache: init?.cache ?? 'no-store',
       headers: {
         'Content-Type': 'application/json',
         Accept: 'text/event-stream',

@@ -6,6 +6,10 @@ import {
   getPublishedQuizResult,
   getQuizForUser,
   listQuizzesForUser,
+  listTeacherCourseModules,
+  listTeacherQuizResults,
+  cancelStudentQuiz,
+  recordStudentQuizWarning,
   saveStudentQuizAnswers,
   startStudentQuiz,
   submitStudentQuiz,
@@ -44,9 +48,12 @@ export async function postQuiz(req: Request, res: Response): Promise<Response> {
       201,
       await createTeacherQuiz(req.user!.id, {
         courseId: String(body.courseId ?? ''),
+        moduleId: typeof body.moduleId === 'string' ? body.moduleId : undefined,
         title: String(body.title ?? ''),
         description: typeof body.description === 'string' ? body.description : undefined,
         difficulty: body.difficulty,
+        questionCount: typeof body.questionCount === 'number' ? body.questionCount : Number(body.questionCount),
+        timeLimitMinutes: typeof body.timeLimitMinutes === 'number' ? body.timeLimitMinutes : Number(body.timeLimitMinutes),
         passingScorePercent: typeof body.passingScorePercent === 'number' ? body.passingScorePercent : undefined,
         isPublished: Boolean(body.isPublished),
         questions: Array.isArray(body.questions) ? body.questions : [],
@@ -65,6 +72,46 @@ export async function patchQuiz(req: Request, res: Response): Promise<Response> 
   }
 }
 
+export async function getQuizResults(req: Request, res: Response): Promise<Response> {
+  try {
+    return sendSuccess(res, 200, await listTeacherQuizResults(req.user!.id));
+  } catch (error) {
+    return handleError(res, error, 'getQuizResults');
+  }
+}
+
+export async function getCourseModules(req: Request, res: Response): Promise<Response> {
+  try {
+    return sendSuccess(res, 200, await listTeacherCourseModules(req.user!.id, String(req.params.courseId)));
+  } catch (error) {
+    return handleError(res, error, 'getCourseModules');
+  }
+}
+
+export async function postQuizStart(req: Request, res: Response): Promise<Response> {
+  try {
+    return sendSuccess(res, 200, await startStudentQuiz(req.user!.id, String(req.params.quizId)));
+  } catch (error) {
+    return handleError(res, error, 'postQuizStart');
+  }
+}
+
+export async function postQuizWarning(req: Request, res: Response): Promise<Response> {
+  try {
+    return sendSuccess(res, 200, await recordStudentQuizWarning(req.user!.id, String(req.params.quizId)));
+  } catch (error) {
+    return handleError(res, error, 'postQuizWarning');
+  }
+}
+
+export async function postQuizCancel(req: Request, res: Response): Promise<Response> {
+  try {
+    return sendSuccess(res, 200, await cancelStudentQuiz(req.user!.id, String(req.params.quizId)));
+  } catch (error) {
+    return handleError(res, error, 'postQuizCancel');
+  }
+}
+
 export async function postQuizSubmit(req: Request, res: Response): Promise<Response> {
   try {
     return sendSuccess(
@@ -75,11 +122,6 @@ export async function postQuizSubmit(req: Request, res: Response): Promise<Respo
   } catch (error) {
     return handleError(res, error, 'postQuizSubmit');
   }
-}
-
-export async function postQuizStart(req: Request, res: Response): Promise<Response> {
-  try { return sendSuccess(res, 201, await startStudentQuiz(req.user!.id, String(req.params.quizId))); }
-  catch (error) { return handleError(res, error, 'startQuiz'); }
 }
 
 export async function patchQuizAnswers(req: Request, res: Response): Promise<Response> {

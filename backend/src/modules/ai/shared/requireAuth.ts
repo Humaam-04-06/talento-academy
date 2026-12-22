@@ -16,6 +16,27 @@ interface JwtPayload {
   role?: UserRole;
 }
 
+export const GUEST_AI_USER: AuthenticatedAiUser = {
+  id: 'guest',
+  name: '',
+  email: '',
+  role: 'student',
+};
+
+export async function optionalAuthenticatedUser(req: Request): Promise<AuthenticatedAiUser> {
+  const header = req.header('authorization') || req.header('Authorization') || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  if (!token) {
+    return GUEST_AI_USER;
+  }
+
+  try {
+    return await requireAuthenticatedUser(req);
+  } catch {
+    return GUEST_AI_USER;
+  }
+}
+
 export async function requireAuthenticatedUser(req: Request): Promise<AuthenticatedAiUser> {
   const header = req.header('authorization') || req.header('Authorization') || '';
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';

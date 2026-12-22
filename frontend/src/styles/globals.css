@@ -57,6 +57,12 @@ h3,
   outline-offset: 3px;
 }
 
+textarea:focus,
+textarea:focus-visible {
+  outline: none;
+  outline-offset: 0;
+}
+
 .bg-grid {
   background-image:
     linear-gradient(to right, rgba(200, 255, 0, 0.06) 1px, transparent 1px),
@@ -69,6 +75,121 @@ h3,
     linear-gradient(to right, rgba(16, 17, 15, 0.06) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(16, 17, 15, 0.06) 1px, transparent 1px);
   background-size: 42px 42px;
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-text-fill-color: #f5f5f0;
+  caret-color: #f5f5f0;
+  box-shadow: 0 0 0 1000px #1c1f1a inset;
+  transition: background-color 99999s ease-in-out 0s;
+}
+
+@keyframes login-orb {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -22px, 0) scale(1.08);
+  }
+}
+
+@keyframes login-grid-drift {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 48px 48px;
+  }
+}
+
+@keyframes login-scan {
+  0% {
+    transform: translateY(-120%);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateY(220%);
+    opacity: 0;
+  }
+}
+
+@keyframes login-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+@keyframes login-shine {
+  0% {
+    transform: translateX(-140%);
+  }
+  100% {
+    transform: translateX(180%);
+  }
+}
+
+@keyframes login-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes login-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.login-orb {
+  animation: login-orb 12s ease-in-out infinite;
+}
+
+.login-grid-drift {
+  animation: login-grid-drift 18s linear infinite;
+}
+
+.login-scan {
+  animation: login-scan 7.5s ease-in-out infinite;
+}
+
+.login-pulse {
+  animation: login-pulse 1.8s ease-in-out infinite;
+}
+
+.login-shine {
+  animation: login-shine 2.8s ease-in-out infinite;
+}
+
+.login-shake {
+  animation: login-shake 0.38s ease-in-out;
+}
+
+.login-float {
+  animation: login-float 5.5s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

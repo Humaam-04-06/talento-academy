@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { PageHeader } from '@/components/dashboard/PageHeader';
 import { DataTable } from '@/components/ui/DataTable';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { TableSkeleton } from '@/components/ui/TableSkeleton';
 import { useAuth } from '@/features/authentication/AuthProvider';
 import { fetchMyTeacherCourses } from '@/services/teacherApi';
 import { formatDate, recordId } from '@/utils/datetime';
@@ -18,7 +18,7 @@ export function TeacherCoursesPage() {
   return (
     <div>
       <PageHeader eyebrow="Teacher" title="My Courses" description="Assigned courses are listed with category, level, duration, and status." />
-      {coursesQuery.isLoading ? <Skeleton className="h-40" /> : null}
+      {coursesQuery.isLoading ? <TableSkeleton /> : null}
       {coursesQuery.isError ? (
         <ErrorState
           title="Assigned courses could not be loaded"

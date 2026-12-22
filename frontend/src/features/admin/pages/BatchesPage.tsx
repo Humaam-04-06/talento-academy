@@ -5,16 +5,20 @@ import { Button } from '@/components/ui/Button';
 import { DataTable } from '@/components/ui/DataTable';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { FormError } from '@/components/ui/FormError';
+import { DateField, TimeField } from '@/components/ui/DateField';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { TableSkeleton } from '@/components/ui/TableSkeleton';
 import { useAuth } from '@/features/authentication/AuthProvider';
-import { ApiError } from '@/services/api';
+import { useToast } from '@/features/feedback/ToastProvider';
+import { errorMessage } from '@/utils/errors';
 import { createBatch, fetchBatches, updateBatch, type BatchRecord } from '@/services/batchApi';
 import { fetchAdminCourses } from '@/services/courseApi';
+import { fetchTeachers } from '@/services/teacherApi';
 import { CLASS_DAYS, formatClassDays } from '@/data/classDays';
-import { formatDate, recordId, toDateInput } from '@/utils/datetime';
+import { combineDateAndTime, formatDate, formatDateTime, recordId, toDateInput, toTimeInput } from '@/utils/datetime';
+import { compactErrors, hasErrors, validateLength, validateRequired, validateTimeSlot } from '@/utils/validation';
 import { batchStatusLabel } from '@/utils/statusLabels';
 import { cn } from '@/utils/cn';
 
@@ -22,22 +26,44 @@ const emptyForm = {
   courseId: '',
   name: '',
   startDate: '',
+  startTime: '',
   endDate: '',
   timeSlot: '',
   days: [] as string[],
+  teacherId: '',
   status: 'UNDER_REGISTRATION',
 };
 
 export function AdminBatchesPage() {
   const { token } = useAuth();
+  const toast = useToast();
   const queryClient = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<BatchRecord | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [formError, setFormError] = useState<string>();
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const validateBatchForm = () => {
+    const errors = compactErrors({
+      courseId: validateRequired(form.courseId, 'Select a course.'),
+      name: validateLength(form.name, 3, 80, 'Enter a batch name of at least 3 characters.', 'Batch name cannot exceed 80 characters.'),
+      startDate: validateRequired(form.startDate, 'Select a start date.'),
+      startTime: validateRequired(form.startTime, 'Select the start time.'),
+      endDate: validateRequired(form.endDate, 'Select an end date.'),
+      timeSlot: validateTimeSlot(form.timeSlot),
+      days: form.days.length ? undefined : 'Select at least one class day.',
+    });
+    if (form.startDate && form.endDate && form.endDate < form.startDate) {
+      errors.endDate = 'End date must be on or after the start date.';
+    }
+    setFieldErrors(errors as Record<string, string>);
+    return !hasErrors(errors);
+  };
 
   const batchesQuery = useQuery({ queryKey: ['admin-batches'], queryFn: () => fetchBatches(token) });
   const coursesQuery = useQuery({ queryKey: ['admin-courses'], queryFn: () => fetchAdminCourses(token) });
+  const teachersQuery = useQuery({ queryKey: ['admin-teachers'], queryFn: () => fetchTeachers(token) });
 
   const selectableCourses = useMemo(() => {
     const courses = coursesQuery.data ?? [];
@@ -56,10 +82,11 @@ export function AdminBatchesPage() {
         {
           courseId: form.courseId,
           name: form.name,
-          startDate: form.startDate,
+          startDate: combineDateAndTime(form.startDate, form.startTime),
           endDate: form.endDate,
-          timeSlot: form.timeSlot,
+          timeSlot: form.timeSlot.trim() || form.startTime,
           days: form.days,
+          teacherIds: form.teacherId ? [form.teacherId] : undefined,
         },
         token
       ),
@@ -67,9 +94,14 @@ export function AdminBatchesPage() {
       setForm(emptyForm);
       setFormError(undefined);
       setCreateOpen(false);
+      toast.success('Batch created', 'The course is now linked to this batch.');
       await refresh();
     },
-    onError: (error) => setFormError(error instanceof ApiError ? error.message : 'Batch could not be created.'),
+    onError: (error) => {
+      const message = errorMessage(error, 'Batch could not be created.');
+      setFormError(message);
+      toast.error('Batch could not be created', message);
+    },
   });
 
   const updateMutation = useMutation({
@@ -79,9 +111,9 @@ export function AdminBatchesPage() {
         {
           courseId: form.courseId,
           name: form.name,
-          startDate: form.startDate,
+          startDate: combineDateAndTime(form.startDate, form.startTime),
           endDate: form.endDate,
-          timeSlot: form.timeSlot,
+          timeSlot: form.timeSlot.trim() || form.startTime,
           days: form.days,
           status: form.status,
         },
@@ -90,9 +122,14 @@ export function AdminBatchesPage() {
     onSuccess: async () => {
       setEditing(null);
       setFormError(undefined);
+      toast.success('Batch updated', 'The batch details were saved.');
       await refresh();
     },
-    onError: (error) => setFormError(error instanceof ApiError ? error.message : 'Batch could not be updated.'),
+    onError: (error) => {
+      const message = errorMessage(error, 'Batch could not be updated.');
+      setFormError(message);
+      toast.error('Batch could not be updated', message);
+    },
   });
 
   const openEdit = (batch: BatchRecord) => {
@@ -101,9 +138,11 @@ export function AdminBatchesPage() {
       courseId: typeof batch.course === 'object' ? batch.course?._id ?? '' : String(batch.course ?? ''),
       name: batch.name,
       startDate: toDateInput(batch.schedule?.startDate),
+      startTime: toTimeInput(batch.schedule?.startDate),
       endDate: toDateInput(batch.schedule?.endDate),
       timeSlot: batch.schedule?.timeSlot ?? '',
       days: batch.schedule?.days ?? [],
+      teacherId: '',
       status: batch.status,
     });
     setFormError(undefined);
@@ -113,6 +152,7 @@ export function AdminBatchesPage() {
     <>
       <Select
         label="Course"
+        error={fieldErrors.courseId}
         value={form.courseId}
         onChange={(event) => setForm((current) => ({ ...current, courseId: event.target.value }))}
         options={[
@@ -123,27 +163,44 @@ export function AdminBatchesPage() {
           })),
         ]}
       />
-      <Input label="Batch name" value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
-      <Input
-        label="Start date"
-        type="date"
-        value={form.startDate}
-        onChange={(event) => setForm((current) => ({ ...current, startDate: event.target.value }))}
-      />
-      <Input
+      <Input label="Batch name" value={form.name} error={fieldErrors.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
+      <div className="grid items-start gap-4 md:grid-cols-2">
+        <DateField
+          label="Start date"
+          value={form.startDate}
+          error={fieldErrors.startDate}
+          onChange={(value) => setForm((current) => ({ ...current, startDate: value }))}
+        />
+        <TimeField
+          label="Start time"
+          value={form.startTime}
+          error={fieldErrors.startTime}
+          onChange={(value) =>
+            setForm((current) => ({
+              ...current,
+              startTime: value,
+              timeSlot: current.timeSlot || value,
+            }))
+          }
+        />
+      </div>
+      <DateField
         label="End date"
-        type="date"
         value={form.endDate}
-        onChange={(event) => setForm((current) => ({ ...current, endDate: event.target.value }))}
+        min={form.startDate || undefined}
+        error={fieldErrors.endDate}
+        onChange={(value) => setForm((current) => ({ ...current, endDate: value }))}
       />
       <Input
         label="Class time"
         value={form.timeSlot}
+        error={fieldErrors.timeSlot}
         onChange={(event) => setForm((current) => ({ ...current, timeSlot: event.target.value }))}
-        placeholder="6:00 PM - 8:00 PM"
+        placeholder="18:00 - 20:00"
       />
       <fieldset className="grid gap-2">
         <legend className="text-sm font-medium text-warm">Class days</legend>
+        {fieldErrors.days ? <p className="text-sm text-red-300">{fieldErrors.days}</p> : null}
         <div className="flex flex-wrap gap-2">
           {CLASS_DAYS.map((day) => {
             const selected = form.days.includes(day);
@@ -171,7 +228,17 @@ export function AdminBatchesPage() {
           })}
         </div>
       </fieldset>
-      {editing ? (
+      {!editing ? (
+        <Select
+          label="Assign teacher (optional)"
+          value={form.teacherId}
+          onChange={(event) => setForm((current) => ({ ...current, teacherId: event.target.value }))}
+          options={[
+            { label: 'Do not assign a teacher', value: '' },
+            ...(teachersQuery.data ?? []).map((teacher) => ({ label: teacher.name, value: teacher.id })),
+          ]}
+        />
+      ) : (
         <Select
           label="Status"
           value={form.status}
@@ -183,7 +250,7 @@ export function AdminBatchesPage() {
             { label: 'Cancelled', value: 'CANCELLED' },
           ]}
         />
-      ) : null}
+      )}
     </>
   );
 
@@ -195,7 +262,7 @@ export function AdminBatchesPage() {
         description="Link a draft course to a batch with start and end dates. The course then becomes active and admission closes one day before the start date."
         action={<Button onClick={() => { setForm(emptyForm); setCreateOpen(true); setFormError(undefined); }}>Add Batch</Button>}
       />
-      {batchesQuery.isLoading ? <Skeleton className="h-40" /> : null}
+      {batchesQuery.isLoading ? <TableSkeleton /> : null}
       {batchesQuery.isError ? (
         <ErrorState
           title="Batches could not be loaded"
@@ -218,7 +285,7 @@ export function AdminBatchesPage() {
               header: 'Course',
               render: (row) => (typeof row.course === 'object' ? row.course?.title ?? '—' : '—'),
             },
-            { key: 'start', header: 'Start date', render: (row) => formatDate(row.schedule?.startDate) },
+            { key: 'start', header: 'Start date', render: (row) => formatDateTime(row.schedule?.startDate) },
             { key: 'end', header: 'End date', render: (row) => formatDate(row.schedule?.endDate) },
             {
               key: 'deadline',
@@ -241,13 +308,20 @@ export function AdminBatchesPage() {
         />
       ) : null}
 
-      <Modal open={createOpen} title="Add batch" onClose={() => setCreateOpen(false)}>
+      <Modal
+        open={createOpen}
+        title="Add batch"
+        description="All batch fields are required. Teacher assignment is optional."
+        onClose={() => setCreateOpen(false)}
+      >
         <form
           className="grid gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            if (form.days.length === 0) {
-              setFormError('Select at least one class day.');
+            if (!validateBatchForm()) {
+              const message = 'Complete every required batch field before saving.';
+              setFormError(message);
+              toast.error('Missing batch details', message);
               return;
             }
             createMutation.mutate();
@@ -262,13 +336,15 @@ export function AdminBatchesPage() {
         </form>
       </Modal>
 
-      <Modal open={Boolean(editing)} title="Edit batch" onClose={() => setEditing(null)}>
+      <Modal open={Boolean(editing)} title="Edit batch" description="Update schedule, class days, and batch status." onClose={() => setEditing(null)}>
         <form
           className="grid gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            if (form.days.length === 0) {
-              setFormError('Select at least one class day.');
+            if (!validateBatchForm()) {
+              const message = 'Complete every required batch field before saving.';
+              setFormError(message);
+              toast.error('Missing batch details', message);
               return;
             }
             updateMutation.mutate();

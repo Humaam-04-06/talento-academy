@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { validateImageFile } from '@/utils/validation';
 
 interface ProfilePhotoFieldProps {
   photo?: string;
@@ -30,8 +31,10 @@ export function ProfilePhotoField({ photo, name, onChange }: ProfilePhotoFieldPr
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (!file) return;
-            if (file.size > 2_000_000) {
-              setError('Choose an image smaller than 2MB.');
+            const imageError = validateImageFile(file, 2_000_000, 'Profile photo');
+            if (imageError) {
+              setError(imageError);
+              event.target.value = '';
               return;
             }
             const reader = new FileReader();

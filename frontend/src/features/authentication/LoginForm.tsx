@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { ArrowRight, LockKeyhole, Mail } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
@@ -10,9 +11,10 @@ import { Input } from '@/components/ui/Input';
 import { PasswordField } from '@/components/ui/PasswordField';
 import { useAuth } from '@/features/authentication/AuthProvider';
 import { ApiError } from '@/services/api';
+import { cn } from '@/utils/cn';
 
 const loginSchema = z.object({
-  email: z.string().email('Enter a valid email'),
+  email: z.string().trim().min(1, 'Enter your email address').email('Enter a valid email address'),
   password: z.string().min(1, 'Enter your password'),
   remember: z.boolean(),
 });
@@ -23,48 +25,69 @@ export function LoginForm() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const [formError, setFormError] = useState<string>();
+  const [shake, setShake] = useState(false);
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
+    mode: 'onBlur',
     defaultValues: { email: '', password: '', remember: true },
   });
 
-  const onSubmit = handleSubmit(async (values) => {
-    setFormError(undefined);
-    try {
-      await login({ email: values.email, password: values.password }, values.remember);
-      navigate('/dashboard');
-    } catch (error) {
-      setFormError(error instanceof ApiError ? error.message : 'Unable to sign in right now.');
+  const onSubmit = handleSubmit(
+    async (values) => {
+      setFormError(undefined);
+      try {
+        await login({ email: values.email, password: values.password }, values.remember);
+        navigate('/dashboard');
+      } catch (error) {
+        setFormError(error instanceof ApiError ? error.message : 'Unable to sign in right now.');
+        setShake(true);
+        window.setTimeout(() => setShake(false), 400);
+      }
+    },
+    () => {
+      setShake(true);
+      window.setTimeout(() => setShake(false), 400);
     }
-  });
+  );
 
   return (
-    <form className="grid gap-5" onSubmit={onSubmit} noValidate>
-      <Input label="Email address" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
+    <form className={cn('grid gap-5', shake && 'login-shake')} onSubmit={onSubmit} noValidate>
+      <Input
+        label="Email address"
+        type="email"
+        autoComplete="email"
+        placeholder="Academy email"
+        icon={<Mail className="h-4 w-4" aria-hidden="true" />}
+        error={errors.email?.message}
+        {...register('email')}
+      />
       <PasswordField
         label="Password"
         autoComplete="current-password"
+        placeholder="Your password"
+        icon={<LockKeyhole className="h-4 w-4" aria-hidden="true" />}
         error={errors.password?.message}
         {...register('password')}
       />
-      <div className="flex items-center justify-between gap-4">
-        <Checkbox label="Remember me" {...register('remember')} />
-        <Link to="/forgot-password" className="text-sm text-lime hover:text-mint">
+      <div className="flex items-center justify-between gap-3">
+        <Checkbox label="Remember me" labelClassName="whitespace-nowrap" {...register('remember')} />
+        <Link to="/forgot-password" className="shrink-0 whitespace-nowrap text-sm text-lime transition hover:text-mint">
           Forgot password
         </Link>
       </div>
       <FormError message={formError} />
-      <Button type="submit" size="lg" loading={isSubmitting}>
-        Login
+      <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
+        Sign in
+        <ArrowRight className="h-4 w-4" aria-hidden="true" />
       </Button>
-      <p className="text-sm text-muted">
+      <p className="text-center text-sm text-muted">
         New to Talento Academy?{' '}
         <Link to="/register" className="font-semibold text-lime hover:text-mint">
-          Register
+          Start admission
         </Link>
       </p>
     </form>

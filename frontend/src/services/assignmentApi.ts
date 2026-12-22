@@ -1,5 +1,15 @@
 import { apiRequest, authHeaders } from '@/services/api';
 
+export interface AssignmentSubmissionSummary {
+  id?: string;
+  content: string;
+  status: string;
+  score?: number;
+  feedback?: string;
+  createdAt?: string;
+  gradedAt?: string;
+}
+
 export interface AssignmentRecord {
   _id?: string;
   id?: string;
@@ -8,8 +18,9 @@ export interface AssignmentRecord {
   status: string;
   dueAt?: string;
   createdAt?: string;
-  course?: { title?: string } | string;
-  batch?: { name?: string; status?: string } | string;
+  course?: { _id?: string; title?: string } | string;
+  batch?: { _id?: string; name?: string; status?: string } | string;
+  submission?: AssignmentSubmissionSummary | null;
 }
 
 export interface SubmissionRecord {

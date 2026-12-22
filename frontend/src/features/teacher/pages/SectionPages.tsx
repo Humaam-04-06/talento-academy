@@ -15,14 +15,28 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Textarea } from '@/components/ui/Textarea';
-import { DashboardSectionPage } from '@/components/layout/DashboardSectionPage';
+import { PasswordField } from '@/components/ui/PasswordField';
 import { useAuth } from '@/features/authentication/AuthProvider';
-import { ApiError } from '@/services/api';
+import { useToast } from '@/features/feedback/ToastProvider';
+import { errorMessage } from '@/utils/errors';
+import { changePasswordRequest } from '@/services/authApi';
 import { fetchMyTeacherCourses, fetchMyTeacherProfile, updateMyTeacherProfile } from '@/services/teacherApi';
 import { formatDate } from '@/utils/datetime';
+import { PasswordChecklist } from '@/features/authentication/PasswordChecklist';
+import {
+  compactErrors,
+  hasErrors,
+  PASSWORD_HINT,
+  validateConfirmPassword,
+  validateLength,
+  validateName,
+  validatePassword,
+  validatePhone,
+} from '@/utils/validation';
 
 export function TeacherProfilePage() {
   const { token } = useAuth();
+  const toast = useToast();
   const queryClient = useQueryClient();
   const profileQuery = useQuery({
     queryKey: ['teacher-profile'],
@@ -36,6 +50,7 @@ export function TeacherProfilePage() {
   const [availability, setAvailability] = useState('available');
   const [profilePhoto, setProfilePhoto] = useState('');
   const [formError, setFormError] = useState<string>();
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -64,9 +79,14 @@ export function TeacherProfilePage() {
     onSuccess: async () => {
       setSaved(true);
       setFormError(undefined);
+      toast.success('Profile saved', 'Your teacher profile was updated.');
       await queryClient.invalidateQueries({ queryKey: ['teacher-profile'] });
     },
-    onError: (error) => setFormError(error instanceof ApiError ? error.message : 'Profile could not be saved.'),
+    onError: (error) => {
+      const message = errorMessage(error, 'Profile could not be saved.');
+      setFormError(message);
+      toast.error('Profile could not be saved', message);
+    },
   });
 
   if (profileQuery.isLoading) return <Skeleton className="h-40" />;
@@ -106,12 +126,22 @@ export function TeacherProfilePage() {
           className="grid gap-4 rounded-[28px] border border-line bg-charcoal p-6"
           onSubmit={(event) => {
             event.preventDefault();
+            const errors = compactErrors({
+              name: validateName(name),
+              phone: validatePhone(phone),
+              expertise: expertise.trim()
+                ? validateLength(expertise, 2, 200, 'Enter at least one expertise skill.', 'Expertise cannot exceed 200 characters.')
+                : undefined,
+              bio: bio.trim() ? validateLength(bio, 10, 1000, 'Biography must be at least 10 characters.', 'Biography cannot exceed 1000 characters.') : undefined,
+            });
+            setFieldErrors(errors as Record<string, string>);
+            if (hasErrors(errors)) return;
             saveMutation.mutate();
           }}
         >
-          <Input label="Full name" value={name} onChange={(event) => setName(event.target.value)} />
-          <Input label="Phone" value={phone} onChange={(event) => setPhone(event.target.value)} />
-          <Input label="Expertise" value={expertise} onChange={(event) => setExpertise(event.target.value)} hint="Comma separated skills" />
+          <Input label="Full name" value={name} error={fieldErrors.name} onChange={(event) => setName(event.target.value)} />
+          <Input label="Phone" value={phone} error={fieldErrors.phone} onChange={(event) => setPhone(event.target.value)} />
+          <Input label="Expertise" value={expertise} error={fieldErrors.expertise} onChange={(event) => setExpertise(event.target.value)} hint="Comma separated skills" />
           <Select
             label="Availability"
             value={availability}
@@ -122,7 +152,7 @@ export function TeacherProfilePage() {
               { label: 'Unavailable', value: 'unavailable' },
             ]}
           />
-          <Textarea label="Biography" value={bio} onChange={(event) => setBio(event.target.value)} />
+          <Textarea label="Biography" value={bio} error={fieldErrors.bio} onChange={(event) => setBio(event.target.value)} />
           <FormError message={formError} />
           {saved ? <p className="text-sm text-mint">Profile saved.</p> : null}
           <Button type="submit" loading={saveMutation.isPending}>
@@ -135,11 +165,65 @@ export function TeacherProfilePage() {
 }
 
 export function TeacherSettingsPage() {
+  const { token } = useAuth();
+  const toast = useToast();
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [formError, setFormError] = useState<string>();
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [saved, setSaved] = useState(false);
+
+  const saveMutation = useMutation({
+    mutationFn: () => changePasswordRequest({ currentPassword, newPassword }, token),
+    onSuccess: () => {
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setFormError(undefined);
+      setSaved(true);
+      toast.success('Password updated', 'Use the new password the next time you sign in.');
+    },
+    onError: (error) => {
+      setSaved(false);
+      const message = errorMessage(error, 'Password could not be changed.');
+      setFormError(message);
+      toast.error('Password could not be changed', message);
+    },
+  });
+
   return (
-    <DashboardSectionPage
-      eyebrow="Teacher"
-      title="Settings"
-      description="Account settings stay limited to the signed-in teacher. Role and assignment privileges remain read-only."
-    />
+    <div>
+      <PageHeader
+        eyebrow="Teacher"
+        title="Settings"
+        description="Change your teacher account password. Course assignments stay managed by Admin."
+      />
+      <form
+        className="grid max-w-xl gap-4 rounded-[28px] border border-line bg-charcoal p-6"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setSaved(false);
+          const errors = compactErrors({
+            currentPassword: currentPassword ? undefined : 'Enter your current password.',
+            newPassword: validatePassword(newPassword),
+            confirmPassword: validateConfirmPassword(newPassword, confirmPassword),
+          });
+          setFieldErrors(errors as Record<string, string>);
+          if (hasErrors(errors)) return;
+          saveMutation.mutate();
+        }}
+      >
+        <PasswordField label="Current password" value={currentPassword} error={fieldErrors.currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
+        <PasswordField label="New password" value={newPassword} error={fieldErrors.newPassword} hint={PASSWORD_HINT} onChange={(event) => setNewPassword(event.target.value)} />
+        <PasswordChecklist password={newPassword} />
+        <PasswordField label="Confirm new password" value={confirmPassword} error={fieldErrors.confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
+        <FormError message={formError} />
+        {saved ? <p className="text-sm text-mint">Password updated.</p> : null}
+        <Button type="submit" loading={saveMutation.isPending}>
+          Change password
+        </Button>
+      </form>
+    </div>
   );
 }

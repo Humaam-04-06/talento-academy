@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { BatchStatus } from '../../models/Batch.model';
 import { AppError, sendError, sendSuccess } from '../../utils/apiResponse';
 import { createBatch, getBatchById, listBatches, updateBatch } from './batch.service';
 
@@ -28,11 +29,51 @@ export async function getBatchHandler(req: Request, res: Response): Promise<Resp
   }
 }
 
+function readSchedule(body: Record<string, unknown> | undefined) {
+  const nested =
+    body?.schedule && typeof body.schedule === 'object' && !Array.isArray(body.schedule)
+      ? (body.schedule as Record<string, unknown>)
+      : {};
+  const startDate = nested.startDate ?? body?.startDate;
+  const endDate = nested.endDate ?? body?.endDate;
+  const days = nested.days ?? body?.days;
+  const timeSlot = nested.timeSlot ?? body?.timeSlot;
+  const timezone = nested.timezone ?? body?.timezone;
+  const hasSchedule =
+    startDate !== undefined ||
+    endDate !== undefined ||
+    days !== undefined ||
+    timeSlot !== undefined ||
+    timezone !== undefined;
+
+  if (!hasSchedule) {
+    return undefined;
+  }
+
+  return {
+    startDate: typeof startDate === 'string' || startDate instanceof Date ? startDate : undefined,
+    endDate: typeof endDate === 'string' || endDate instanceof Date ? endDate : undefined,
+    days: Array.isArray(days) ? days.map(String) : undefined,
+    timeSlot: typeof timeSlot === 'string' ? timeSlot : undefined,
+    timezone: typeof timezone === 'string' ? timezone : undefined,
+  };
+}
+
 export async function createBatchHandler(req: Request, res: Response): Promise<Response> {
   try {
     const { courseId, name } = req.body ?? {};
-    if (!courseId || !name || typeof name !== 'string') {
+    if (!courseId || !name || typeof name !== 'string' || !name.trim()) {
       return sendError(res, 400, 'courseId and name are required', 'VALIDATION_ERROR');
+    }
+    const schedule = readSchedule(req.body);
+    if (!schedule?.startDate || !schedule?.endDate) {
+      return sendError(res, 400, 'startDate and endDate are required', 'VALIDATION_ERROR');
+    }
+    if (!schedule.timeSlot?.trim()) {
+      return sendError(res, 400, 'Class time is required', 'VALIDATION_ERROR');
+    }
+    if (!schedule.days?.length) {
+      return sendError(res, 400, 'Select at least one class day', 'VALIDATION_ERROR');
     }
     const batch = await createBatch(
       {
@@ -41,7 +82,7 @@ export async function createBatchHandler(req: Request, res: Response): Promise<R
         teacherIds: Array.isArray(req.body.teacherIds)
           ? req.body.teacherIds.map(String)
           : undefined,
-        schedule: req.body.schedule,
+        schedule,
         capacity: typeof req.body.capacity === 'number' ? req.body.capacity : undefined,
         status: req.body.status,
       },
@@ -55,7 +96,19 @@ export async function createBatchHandler(req: Request, res: Response): Promise<R
 
 export async function updateBatchHandler(req: Request, res: Response): Promise<Response> {
   try {
-    const batch = await updateBatch(String(req.params.batchId), req.body ?? {}, req.user!.id);
+    const body = { ...(req.body ?? {}) } as Record<string, unknown>;
+    const schedule = readSchedule(body);
+    const batch = await updateBatch(
+      String(req.params.batchId),
+      {
+        name: typeof body.name === 'string' ? body.name : undefined,
+        teacherIds: Array.isArray(body.teacherIds) ? body.teacherIds.map(String) : undefined,
+        schedule,
+        capacity: typeof body.capacity === 'number' ? body.capacity : undefined,
+        status: typeof body.status === 'string' ? (body.status as BatchStatus) : undefined,
+      },
+      req.user!.id
+    );
     return sendSuccess(res, 200, batch);
   } catch (error) {
     return handleError(res, error, 'update');

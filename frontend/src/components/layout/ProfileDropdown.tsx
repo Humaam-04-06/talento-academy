@@ -52,13 +52,15 @@ export function ProfileDropdown() {
           >
             My Profile
           </Link>
-          <Link
-            to={settingsPathForRole(user.role)}
-            className="block rounded-xl px-3 py-2 text-sm text-warm hover:bg-olive"
-            onClick={() => setOpen(false)}
-          >
-            Account Settings
-          </Link>
+          {user.role !== 'student' ? (
+            <Link
+              to={settingsPathForRole(user.role)}
+              className="block rounded-xl px-3 py-2 text-sm text-warm hover:bg-olive"
+              onClick={() => setOpen(false)}
+            >
+              Account Settings
+            </Link>
+          ) : null}
           <button
             type="button"
             className="block w-full rounded-xl px-3 py-2 text-left text-sm text-warm hover:bg-olive"

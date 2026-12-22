@@ -4,10 +4,11 @@ import { cn } from '@/utils/cn';
 interface CheckboxProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
   error?: string;
+  labelClassName?: string;
 }
 
 export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox(
-  { label, error, id, className, ...props },
+  { label, error, id, className, labelClassName, ...props },
   ref
 ) {
   const fieldId = id ?? props.name ?? label.toLowerCase().replace(/\s+/g, '-');
@@ -25,7 +26,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
           )}
           {...props}
         />
-        <span>{label}</span>
+        <span className={labelClassName}>{label}</span>
       </label>
       {error ? <p className="text-sm text-red-300">{error}</p> : null}
     </div>

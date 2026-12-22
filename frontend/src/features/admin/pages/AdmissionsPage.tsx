@@ -1,18 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { PageHeader } from '@/components/dashboard/PageHeader';
 import { DataTable } from '@/components/ui/DataTable';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { TableSkeleton } from '@/components/ui/TableSkeleton';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/features/authentication/AuthProvider';
+import { useToast } from '@/features/feedback/ToastProvider';
+import { errorMessage } from '@/utils/errors';
 import type { AdmissionStatus } from '@/features/admissions/types';
 import { fetchAdminAdmissions, updateAdmissionStatus, type AdminAdmissionRecord } from '@/services/admissionApi';
 import { formatDateTime } from '@/utils/datetime';
 import { admissionStatusLabel } from '@/utils/statusLabels';
+import { validateLength } from '@/utils/validation';
 
 const statuses: AdmissionStatus[] = [
   'PENDING_REVIEW',
@@ -28,10 +32,13 @@ function applicationId(application: AdminAdmissionRecord): string {
 
 export function AdminAdmissionsPage() {
   const { token } = useAuth();
+  const toast = useToast();
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState('');
+  const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<AdminAdmissionRecord | null>(null);
   const [notes, setNotes] = useState('');
+  const [notesError, setNotesError] = useState<string>();
 
   const admissionsQuery = useQuery({
     queryKey: ['admin-admissions', filter],
@@ -42,9 +49,23 @@ export function AdminAdmissionsPage() {
     mutationFn: ({ id, status, reviewNotes }: { id: string; status: AdmissionStatus; reviewNotes?: string }) =>
       updateAdmissionStatus(id, { status, reviewNotes }, token),
     onSuccess: async () => {
+      toast.success('Admission updated', 'The application status and notes were saved.');
       await queryClient.invalidateQueries({ queryKey: ['admin-admissions'] });
     },
+    onError: (error) => toast.error('Admission could not be updated', errorMessage(error, 'Status update failed.')),
   });
+
+  const rows = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    const applications = admissionsQuery.data ?? [];
+    if (!query) return applications;
+    return applications.filter((application) => {
+      const name = application.applicantSnapshot?.fullName ?? '';
+      const email = application.applicantSnapshot?.email ?? '';
+      const userEmail = typeof application.user === 'object' ? application.user?.email ?? '' : '';
+      return `${name} ${email} ${userEmail}`.toLowerCase().includes(query);
+    });
+  }, [admissionsQuery.data, search]);
 
   return (
     <div>
@@ -53,7 +74,13 @@ export function AdminAdmissionsPage() {
         title="Student admissions"
         description="Applications appear in a data table. Change status from the Status column dropdown."
       />
-      <div className="mb-6 max-w-sm">
+      <div className="mb-6 grid gap-4 md:grid-cols-2">
+        <Input
+          label="Search by contact name or Gmail"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Search name or email"
+        />
         <Select
           label="Filter by status"
           value={filter}
@@ -61,7 +88,7 @@ export function AdminAdmissionsPage() {
           options={[{ label: 'All statuses', value: '' }, ...statuses.map((status) => ({ label: admissionStatusLabel(status), value: status }))]}
         />
       </div>
-      {admissionsQuery.isLoading ? <Skeleton className="h-40" /> : null}
+      {admissionsQuery.isLoading ? <TableSkeleton /> : null}
       {admissionsQuery.isError ? (
         <ErrorState
           title="Admissions could not be loaded"
@@ -73,10 +100,10 @@ export function AdminAdmissionsPage() {
       ) : null}
       {admissionsQuery.data ? (
         <DataTable
-          rows={admissionsQuery.data}
+          rows={rows}
           rowKey={applicationId}
-          emptyTitle="No applications"
-          emptyDescription="Submitted student applications will appear here."
+          emptyTitle={search.trim() ? 'No matching applications' : 'No applications'}
+          emptyDescription={search.trim() ? 'Try another contact name or Gmail address.' : 'Submitted student applications will appear here.'}
           columns={[
             {
               key: 'application',
@@ -167,15 +194,30 @@ export function AdminAdmissionsPage() {
             <p>Email: {selected.applicantSnapshot?.email ?? '—'}</p>
             <p>Education: {selected.applicantSnapshot?.educationLevel ?? '—'}</p>
             <p>Institution: {selected.applicantSnapshot?.institutionName ?? '—'}</p>
-            <Textarea label="Review notes" value={notes} onChange={(event) => setNotes(event.target.value)} />
+            <Textarea
+              label="Review notes"
+              value={notes}
+              error={notesError}
+              onChange={(event) => {
+                setNotes(event.target.value);
+                setNotesError(undefined);
+              }}
+            />
             <Button
               loading={statusMutation.isPending}
-              onClick={() =>
+              onClick={() => {
+                const error = notes.trim()
+                  ? validateLength(notes, 5, 2000, 'Enter review notes of at least 5 characters.', 'Review notes cannot exceed 2000 characters.')
+                  : undefined;
+                if (error) {
+                  setNotesError(error);
+                  return;
+                }
                 statusMutation.mutate(
                   { id: applicationId(selected), status: selected.status, reviewNotes: notes },
                   { onSuccess: () => setSelected(null) }
-                )
-              }
+                );
+              }}
             >
               Save notes
             </Button>

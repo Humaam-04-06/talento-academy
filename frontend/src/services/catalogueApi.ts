@@ -19,39 +19,13 @@ function normalizeId<T extends { id?: string; _id?: string }>(item: T): T & { id
 
 function mapPublicCurriculum(payload: {
   modules?: Array<{ _id?: string; id?: string; title?: string; sortOrder?: number; isPublished?: boolean }>;
-  lessons?: Array<{
-    _id?: string;
-    module?: string;
-    title?: string;
-    sortOrder?: number;
-    isPublished?: boolean;
-  }>;
 }): CourseCurriculumModule[] {
-  const modules = (payload.modules ?? [])
-    .filter((module) => module.isPublished !== false)
-    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
-  const lessons = (payload.lessons ?? []).filter((lesson) => lesson.isPublished !== false);
+  const modules = (payload.modules ?? []).sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 
-  return modules.map((module, index) => {
-    const moduleId = String(module.id ?? module._id ?? '');
-    const moduleLessons = lessons
-      .filter((lesson) => String(lesson.module) === moduleId)
-      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
-    return {
-      title: module.title ?? `Module ${index + 1}`,
-      order: module.sortOrder ?? index + 1,
-      topics: [
-        {
-          title: 'Lessons',
-          order: 1,
-          lessons: moduleLessons.map((lesson, lessonIndex) => ({
-            title: lesson.title ?? `Lesson ${lessonIndex + 1}`,
-            order: lesson.sortOrder ?? lessonIndex + 1,
-          })),
-        },
-      ],
-    };
-  });
+  return modules.map((module, index) => ({
+    title: module.title ?? `Module ${index + 1}`,
+    order: index + 1,
+  }));
 }
 
 function normalizeCourse(

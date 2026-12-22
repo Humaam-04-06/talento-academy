@@ -1,4 +1,5 @@
 import type { AdmissionFiles, AdmissionFormValues } from '@/features/admissions/types';
+import { validateConfirmPassword, validateEmail, validateName, validatePassword, validatePhone } from '@/utils/validation';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const DOCUMENT_TYPES = [...IMAGE_TYPES, 'application/pdf'];
@@ -34,14 +35,15 @@ export function validateAdmissionStep(
   const currentYear = new Date().getFullYear();
 
   if (step === 0) {
-    errors.fullName =
-      values.fullName.trim().length >= 2 && values.fullName.trim().length <= 100
-        ? ''
-        : 'Enter your full name (2-100 characters)';
-    errors.mobile =
-      values.mobile.trim().length >= 7 && values.mobile.trim().length <= 20 ? '' : 'Enter a valid mobile number';
-    errors.email = /^\S+@\S+\.\S+$/.test(values.email) ? '' : 'Enter a valid email address';
+    errors.fullName = validateName(values.fullName) ?? '';
+    errors.mobile = validatePhone(values.mobile, true) ?? '';
+    errors.email = validateEmail(values.email) ?? '';
     errors.city = required(values.city, 'Enter your city') ?? '';
+    if (values.city.trim() && values.city.trim().length < 2) errors.city = 'Enter a valid city';
+    if (values.city.trim().length > 80) errors.city = 'City cannot exceed 80 characters';
+    if (values.cnic.trim() && !/^[A-Za-z0-9-]{5,30}$/.test(values.cnic.trim())) {
+      errors.cnic = 'Enter a valid CNIC or B-Form number';
+    }
     if (values.cnic.trim().length > 30) errors.cnic = 'CNIC cannot exceed 30 characters';
   }
 
@@ -54,6 +56,12 @@ export function validateAdmissionStep(
   if (step === 2) {
     errors.educationLevel = EDUCATION_LEVELS.includes(values.educationLevel) ? '' : 'Select an education level';
     errors.institutionName = required(values.institutionName, 'Enter the institution name') ?? '';
+    if (values.institutionName.trim() && values.institutionName.trim().length < 2) {
+      errors.institutionName = 'Institution name must be at least 2 characters';
+    }
+    if (values.institutionName.trim().length > 120) {
+      errors.institutionName = 'Institution name cannot exceed 120 characters';
+    }
     const year = Number(values.passingYear);
     errors.passingYear =
       Number.isInteger(year) && year >= 1950 && year <= currentYear + 2 ? '' : 'Enter a valid passing year';
@@ -65,8 +73,8 @@ export function validateAdmissionStep(
   }
 
   if (step === 4) {
-    errors.password = values.password.length >= 6 ? '' : 'Password must be at least 6 characters';
-    errors.confirmPassword = values.password === values.confirmPassword ? '' : 'Passwords must match';
+    errors.password = validatePassword(values.password) ?? '';
+    errors.confirmPassword = validateConfirmPassword(values.password, values.confirmPassword) ?? '';
     errors.consent = values.consent ? '' : 'Accept consent to submit the application';
   }
 

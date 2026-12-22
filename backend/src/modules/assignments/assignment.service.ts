@@ -73,6 +73,53 @@ export async function listAssignmentsForUser(
     const courseIds = enrollments.map((e) => e.course);
     query.course = filter.courseId ? filter.courseId : { $in: courseIds };
     query.status = 'PUBLISHED';
+
+    const assignments = await Assignment.find(query)
+      .populate('course', 'title category')
+      .populate('batch', 'name status')
+      .populate('teacher', 'name email')
+      .sort({ createdAt: -1 });
+
+    const visible = assignments.filter((assignment) => {
+      const courseId = String(
+        assignment.course && typeof assignment.course === 'object' && '_id' in assignment.course
+          ? assignment.course._id
+          : assignment.course
+      );
+      const enrollment = enrollments.find((item) => String(item.course) === courseId);
+      if (!enrollment) return false;
+      if (!assignment.batch) return true;
+      const batchId = String(
+        assignment.batch && typeof assignment.batch === 'object' && '_id' in assignment.batch
+          ? assignment.batch._id
+          : assignment.batch
+      );
+      return Boolean(enrollment.batch && String(enrollment.batch) === batchId);
+    });
+
+    const submissions = await AssignmentSubmission.find({
+      student: userId,
+      assignment: { $in: visible.map((assignment) => assignment._id) },
+    }).lean();
+    const submissionByAssignment = new Map(submissions.map((item) => [String(item.assignment), item]));
+
+    return visible.map((assignment) => {
+      const submission = submissionByAssignment.get(String(assignment._id));
+      return {
+        ...assignment.toObject(),
+        submission: submission
+          ? {
+              id: String(submission._id),
+              content: submission.content,
+              status: submission.status,
+              score: submission.score,
+              feedback: submission.feedback,
+              createdAt: submission.createdAt,
+              gradedAt: submission.gradedAt,
+            }
+          : null,
+      };
+    });
   }
 
   return Assignment.find(query)
@@ -104,6 +151,10 @@ export async function submitAssignment(
       403,
       'ENROLLMENT_NOT_ACTIVE'
     );
+  }
+
+  if (assignment.batch && String(activeEnrollment.batch ?? '') !== String(assignment.batch)) {
+    throw new AppError('This assignment is published for another batch', 403, 'BATCH_MISMATCH');
   }
 
   return AssignmentSubmission.findOneAndUpdate(

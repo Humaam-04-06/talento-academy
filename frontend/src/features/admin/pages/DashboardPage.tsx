@@ -37,7 +37,14 @@ export function AdminDashboardPage() {
         title="Academy operations"
         description={`${user ? `Signed in as ${user.name}. ` : ''}Live counts from admissions, teachers, courses, and batches.`}
       />
-      {loading ? <Skeleton className="h-40" /> : null}
+      {loading ? (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <Skeleton className="h-36" />
+          <Skeleton className="h-36" />
+          <Skeleton className="h-36" />
+          <Skeleton className="h-36" />
+        </div>
+      ) : null}
       {failed ? (
         <ErrorState
           title="Dashboard records unavailable"

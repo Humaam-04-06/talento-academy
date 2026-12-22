@@ -11,9 +11,9 @@ interface CourseCardProps {
 export function CourseCard({ course }: CourseCardProps) {
   return (
     <Card className="flex h-full flex-col overflow-hidden p-0">
-      <div className="relative h-36 bg-olive">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-olive">
         {course.thumbnail ? (
-          <img src={course.thumbnail} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <img src={course.thumbnail} alt={course.title} className="absolute inset-0 h-full w-full object-cover object-center" />
         ) : (
           <div className="absolute inset-0 bg-grid opacity-70" />
         )}

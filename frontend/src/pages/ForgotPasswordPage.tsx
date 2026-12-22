@@ -4,7 +4,7 @@ export function ForgotPasswordPage() {
   return (
     <div>
       <p className="text-sm font-semibold uppercase tracking-[0.18em] text-lime">Account help</p>
-      <h2 className="mt-3 font-display text-4xl">Password reset</h2>
+      <h2 className="mt-3 font-display text-[2rem] leading-tight">Password reset</h2>
       <p className="mt-3 text-muted">
         Password reset is not available yet because the academy authentication service does not
         currently provide a reset endpoint. You can return to login or send an inquiry.

@@ -9,11 +9,11 @@ export function PublicFaqWidget() {
   return (
     <div className="fixed bottom-5 right-5 z-40">
       {open ? (
-        <div className="mb-3 w-[min(100vw-2.5rem,24rem)] overflow-hidden rounded-[28px] border border-line bg-charcoal shadow-[0_20px_60px_rgba(0,0,0,0.45)]">
+        <div className="mb-3 w-[min(100vw-2.5rem,26rem)] overflow-hidden rounded-[28px] border border-line bg-charcoal shadow-[0_20px_60px_rgba(0,0,0,0.45)]">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-lime">Academy FAQ</p>
-              <p className="text-sm text-muted">Ask about public academy information</p>
+              <p className="text-sm text-muted">Ask about this application and public academy information</p>
             </div>
             <Button variant="icon" icon={<X className="h-4 w-4" />} onClick={() => setOpen(false)}>
               Close chat
@@ -25,8 +25,11 @@ export function PublicFaqWidget() {
             title="Academy FAQ"
             description="Ask about published academy information."
             endpoint="/api/ai/public-faq"
-            placeholder="How do I apply for a published course?"
-            minLength={4}
+            placeholder="Ask about the academy..."
+            minLength={1}
+            welcomeTitle="How can I help?"
+            welcomeDescription="Ask about admissions, courses, workshops, mentors, or how this application works."
+            suggestions={['How do I apply?', 'Which courses are open?', 'How does this application work?']}
             getReply={(data) => (typeof data.answer === 'string' ? data.answer : 'That information is not published yet.')}
           />
         </div>

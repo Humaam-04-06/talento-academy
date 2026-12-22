@@ -132,6 +132,22 @@ export async function loginUser(input: LoginInput): Promise<AuthResult> {
   return { user: toAuthUserDTO(user), token };
 }
 
+export async function changePassword(userId: string, currentPassword: string, newPassword: string) {
+  const user = await User.findById(userId).select('+passwordHash');
+  if (!user || !user.passwordHash) {
+    throw new AppError('Your account is not active', 403, 'AUTH_ACCOUNT_INACTIVE');
+  }
+
+  const isPasswordValid = await bcrypt.compare(currentPassword, user.passwordHash);
+  if (!isPasswordValid) {
+    throw new AppError('Current password is incorrect', 401, 'AUTH_INVALID_CREDENTIALS');
+  }
+
+  user.passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+  await user.save();
+  return { updated: true };
+}
+
 /**
  * Admin-only: invites a teacher by creating a pending TEACHER user (no password yet),
  * a TeacherProfile, and a single-use expiring TeacherInvitation record.
