@@ -11,6 +11,7 @@ export interface IQuizResult extends Document {
   gradedBy?: Types.ObjectId;
   feedback?: string;
   gradedAt: Date;
+  isPublished: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -33,6 +34,7 @@ const quizResultSchema = new Schema<IQuizResult>(
     gradedBy: { type: Schema.Types.ObjectId, ref: 'User' },
     feedback: { type: String, trim: true, default: '' },
     gradedAt: { type: Date, default: Date.now },
+    isPublished: { type: Boolean, default: false, index: true },
   },
   {
     timestamps: true,

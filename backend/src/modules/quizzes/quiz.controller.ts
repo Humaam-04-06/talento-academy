@@ -2,8 +2,12 @@ import { Request, Response } from 'express';
 import { AppError, sendError, sendSuccess } from '../../utils/apiResponse';
 import {
   createTeacherQuiz,
+  finalizeQuizResult,
+  getPublishedQuizResult,
   getQuizForUser,
   listQuizzesForUser,
+  saveStudentQuizAnswers,
+  startStudentQuiz,
   submitStudentQuiz,
   updateTeacherQuiz,
 } from './quiz.service';
@@ -71,4 +75,24 @@ export async function postQuizSubmit(req: Request, res: Response): Promise<Respo
   } catch (error) {
     return handleError(res, error, 'postQuizSubmit');
   }
+}
+
+export async function postQuizStart(req: Request, res: Response): Promise<Response> {
+  try { return sendSuccess(res, 201, await startStudentQuiz(req.user!.id, String(req.params.quizId))); }
+  catch (error) { return handleError(res, error, 'startQuiz'); }
+}
+
+export async function patchQuizAnswers(req: Request, res: Response): Promise<Response> {
+  try { return sendSuccess(res, 200, await saveStudentQuizAnswers(req.user!.id, String(req.params.quizId), Array.isArray(req.body?.answers) ? req.body.answers : [])); }
+  catch (error) { return handleError(res, error, 'saveAnswers'); }
+}
+
+export async function getMyQuizResult(req: Request, res: Response): Promise<Response> {
+  try { return sendSuccess(res, 200, await getPublishedQuizResult(req.user!.id, String(req.params.quizId))); }
+  catch (error) { return handleError(res, error, 'getQuizResult'); }
+}
+
+export async function postFinalizeQuiz(req: Request, res: Response): Promise<Response> {
+  try { return sendSuccess(res, 200, await finalizeQuizResult(req.user!.id, String(req.params.attemptId), Array.isArray(req.body?.grades) ? req.body.grades : [], typeof req.body?.feedback === 'string' ? req.body.feedback : '')); }
+  catch (error) { return handleError(res, error, 'finalizeQuiz'); }
 }
