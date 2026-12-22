@@ -28,7 +28,7 @@ async function resolveThumbnail(thumbnail?: string): Promise<string> {
 }
 
 export async function listPublicWorkshops() {
-  return Workshop.find({ isPublished: true })
+  return Workshop.find({ isPublished: true, status: 'PUBLISHED' })
     .populate('mentor', 'name expertise availability')
     .sort({ 'schedule.startDate': 1, createdAt: -1 });
 }
@@ -84,6 +84,7 @@ export async function createWorkshop(input: {
     mentor: mentorDoc._id,
     thumbnail: await resolveThumbnail(input.thumbnail),
     isPublished: input.isPublished ?? false,
+    status: input.isPublished ? 'PUBLISHED' : 'DRAFT',
   });
 }
 
@@ -116,7 +117,15 @@ export async function updateWorkshop(workshopId: string, updates: Record<string,
 }
 
 export async function publishWorkshop(workshopId: string, isPublished = true) {
-  return updateWorkshop(workshopId, { isPublished });
+  return updateWorkshop(workshopId, { isPublished, status: isPublished ? 'PUBLISHED' : 'DRAFT' });
+}
+
+export async function closeWorkshop(workshopId: string) {
+  return updateWorkshop(workshopId, { isPublished: false, status: 'CLOSED' });
+}
+
+export async function archiveWorkshop(workshopId: string) {
+  return updateWorkshop(workshopId, { isPublished: false, status: 'ARCHIVED' });
 }
 
 export async function deleteWorkshop(workshopId: string) {

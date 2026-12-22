@@ -2,6 +2,8 @@ import { Request, Response } from 'express';
 import { AppError, sendError, sendSuccess } from '../../utils/apiResponse';
 import {
   createWorkshop,
+  archiveWorkshop,
+  closeWorkshop,
   deleteWorkshop,
   getWorkshopById,
   listAllWorkshops,
@@ -83,6 +85,16 @@ export async function publishWorkshopHandler(req: Request, res: Response): Promi
   } catch (error) {
     return handleError(res, error, 'publishWorkshop');
   }
+}
+
+export async function closeWorkshopHandler(req: Request, res: Response): Promise<Response> {
+  try { return sendSuccess(res, 200, await closeWorkshop(String(req.params.workshopId))); }
+  catch (error) { return handleError(res, error, 'closeWorkshop'); }
+}
+
+export async function archiveWorkshopHandler(req: Request, res: Response): Promise<Response> {
+  try { return sendSuccess(res, 200, await archiveWorkshop(String(req.params.workshopId))); }
+  catch (error) { return handleError(res, error, 'archiveWorkshop'); }
 }
 
 export async function deleteWorkshopHandler(req: Request, res: Response): Promise<Response> {

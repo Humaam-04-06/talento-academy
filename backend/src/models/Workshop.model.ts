@@ -1,6 +1,7 @@
 import mongoose, { Document, Schema, Types } from 'mongoose';
 
 export type WorkshopFormat = 'online' | 'in-person' | 'hybrid';
+export type WorkshopStatus = 'DRAFT' | 'PUBLISHED' | 'CLOSED' | 'ARCHIVED';
 
 export interface IWorkshop extends Document {
   title: string;
@@ -15,6 +16,7 @@ export interface IWorkshop extends Document {
   mentor: Types.ObjectId;
   thumbnail?: string;
   isPublished: boolean;
+  status: WorkshopStatus;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -70,6 +72,7 @@ const workshopSchema = new Schema<IWorkshop>(
       type: Boolean,
       default: false,
     },
+    status: { type: String, enum: ['DRAFT', 'PUBLISHED', 'CLOSED', 'ARCHIVED'], default: 'DRAFT', index: true },
   },
   {
     timestamps: true,
