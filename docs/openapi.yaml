@@ -373,7 +373,7 @@ paths:
       security: [{ bearerAuth: [] }]
       responses: { '200': { description: Quiz detail } }
     patch:
-      summary: Update quiz metadata (owner teacher)
+      summary: Update quiz metadata or question versions (owner teacher)
       security: [{ bearerAuth: [] }]
       responses: { '200': { description: Quiz updated } }
   /api/quizzes/{quizId}/start:

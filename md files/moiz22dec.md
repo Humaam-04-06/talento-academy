@@ -91,3 +91,12 @@
 ## Night Push
 
 Commits created:\n\n- `3ae74db` — quiz persistence, timing, grading, publication, and lifecycle tests.\n- `1f918d4` — module-local LMS permission and lifecycle tests.\n- `5d820ea` — workshop lifecycle endpoints and OpenAPI documentation.\n- Work-log commit follows these scoped commits.\n\nPush to `origin/feat/moiz-backend`; no PR will be opened or merged.
+
+## Re-verification Follow-up
+
+- Set the full test command to `--test-concurrency=1` because concurrent Mongo-backed suites intermittently raced while the academy lifecycle sync updated shared batch records.
+- Added the missing `src/tests/ai/*.test.ts` glob so the test script now includes every tracked backend `*.test.ts` file.
+- Added a Mongo-connected expiration worker that automatically submits expired attempts and persists objective score results; the end-to-end test waits past the one-minute minimum with no submit request.
+- Expanded the quiz lifecycle test to cover HTTP creation/start/autosave/submit, hidden mixed-quiz results, post-submission question edits with unchanged attempt snapshots, teacher finalization, and wrong-role 403s.
+- Added question version updates to teacher quiz editing and expanded workshop wrong-role checks.
+- Latest verification: build passed, lint/typecheck passed, all **66 tests passed and 0 failed** across 21 test files.

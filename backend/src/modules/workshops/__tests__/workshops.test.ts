@@ -10,6 +10,7 @@ describe('Workshops Admin CRUD, thumbnail & RBAC', () => {
   let server: TestServer;
   let adminToken: string;
   let studentToken: string;
+  let teacherToken: string;
   let mentorId: string;
   const userIds: string[] = [];
   const workshopIds: string[] = [];
@@ -18,9 +19,11 @@ describe('Workshops Admin CRUD, thumbnail & RBAC', () => {
     server = await startTestServer();
     const admin = await createTestUser('admin', 'wk');
     const student = await createTestUser('student', 'wk');
+    const teacher = await createTestUser('teacher', 'wk');
     adminToken = admin.token;
     studentToken = student.token;
-    userIds.push(admin.user._id.toString(), student.user._id.toString());
+    teacherToken = teacher.token;
+    userIds.push(admin.user._id.toString(), student.user._id.toString(), teacher.user._id.toString());
 
     const mentor = await Mentor.create({
       name: `Workshop Mentor ${Date.now()}`,
@@ -76,6 +79,22 @@ describe('Workshops Admin CRUD, thumbnail & RBAC', () => {
     const id = created.json.data._id;
     workshopIds.push(id);
     assert.equal(created.json.data.thumbnail, 'https://example.com/workshop-thumb.png');
+
+    for (const [method, path, body] of [
+      ['GET', '/api/workshops/admin', undefined],
+      ['GET', `/api/workshops/${id}`, undefined],
+      ['POST', '/api/workshops', { title: 'No', description: 'No', schedule: { startDate: new Date().toISOString() }, mentor: mentorId }],
+      ['PATCH', `/api/workshops/${id}`, { title: 'No' }],
+      ['PATCH', `/api/workshops/${id}/publish`, { isPublished: true }],
+      ['PATCH', `/api/workshops/${id}/close`, {}],
+      ['PATCH', `/api/workshops/${id}/archive`, {}],
+      ['DELETE', `/api/workshops/${id}`, undefined],
+    ] as const) {
+      const forbiddenByStudent = await apiCall(server.baseUrl, method, path, body, studentToken);
+      assert.equal(forbiddenByStudent.status, 403, `student ${method} ${path}`);
+      const forbiddenByTeacher = await apiCall(server.baseUrl, method, path, body, teacherToken);
+      assert.equal(forbiddenByTeacher.status, 403, `teacher ${method} ${path}`);
+    }
     assert.equal(created.json.data.status, 'DRAFT');
 
     // Draft hidden from public list
