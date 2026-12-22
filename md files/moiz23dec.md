@@ -65,5 +65,6 @@
 
 ## Night Push
 
-- Release-day documentation and demo-seed commit: pending final commit.
-- Push target: `origin/feat/moiz-backend`; no PR will be opened or merged.
+- `e06a0d4` — release setup, environment example, demo seed, API/architecture docs, and this work log.
+- Pushed to `origin/feat/moiz-backend` successfully. This final log update will be pushed as a follow-up commit.
+- No PR was opened or merged.
