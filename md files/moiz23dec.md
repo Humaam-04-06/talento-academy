@@ -26,7 +26,7 @@
 
 ### 2. API and architecture docs
 
-- Updated OpenAPI entries for password change, inquiry/FAQ/mentor/settings/student routes, AI assessment/interview routes, and the existing quiz/workshop paths.
+- Updated OpenAPI entries for password change, inquiry/FAQ/mentor/settings/student routes, learning paths, AI assessment/interview, assistant/advisor/public-FAQ streaming routes, and the quiz/workshop paths.
 - Updated architecture docs to describe the mounted route tree and persisted quiz snapshot, timer, grading, and publication flow.
 - The course thumbnail request/response path is covered by the committed course integration test: create response, admin read, and public detail all return the supplied URL.
 
@@ -66,5 +66,6 @@
 ## Night Push
 
 - `e06a0d4` — release setup, environment example, demo seed, API/architecture docs, and this work log.
-- Pushed to `origin/feat/moiz-backend` successfully. This final log update will be pushed as a follow-up commit.
+- `7a53053` — final verification work-log update.
+- Both commits were pushed to `origin/feat/moiz-backend`; the additional OpenAPI endpoint coverage is included in the final release follow-up.
 - No PR was opened or merged.

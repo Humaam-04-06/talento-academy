@@ -526,6 +526,11 @@ paths:
       summary: Read own enrolled course and curriculum
       security: [{ bearerAuth: [] }]
       responses: { '200': { description: Enrolled course detail } }
+  /api/learning-path:
+    post:
+      summary: Generate a learning path for the authenticated student
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Personalized learning path } }
   /api/ai/assessment:
     post:
       summary: Generate an assessment for a topic
@@ -536,6 +541,30 @@ paths:
       summary: Submit answers for assessment evaluation
       security: [{ bearerAuth: [] }]
       responses: { '200': { description: Assessment evaluation } }
+  /api/ai/course-advisor:
+    post:
+      summary: Request course recommendations
+      responses: { '200': { description: Course recommendations } }
+  /api/ai/course-advisor/stream:
+    post:
+      summary: Stream course recommendations
+      responses: { '200': { description: Server-sent event recommendation stream } }
+  /api/ai/academy-assistant:
+    post:
+      summary: Ask the academy assistant
+      responses: { '200': { description: Assistant response } }
+  /api/ai/academy-assistant/stream:
+    post:
+      summary: Stream an academy assistant response
+      responses: { '200': { description: Server-sent event assistant stream } }
+  /api/ai/public-faq:
+    post:
+      summary: Ask a question against public FAQ content
+      responses: { '200': { description: FAQ response } }
+  /api/ai/public-faq/stream:
+    post:
+      summary: Stream a public FAQ response
+      responses: { '200': { description: Server-sent event FAQ stream } }
   /api/ai/mock-interview/questions:
     post:
       summary: Generate mock interview questions (student)
