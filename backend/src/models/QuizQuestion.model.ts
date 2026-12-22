@@ -22,7 +22,7 @@ const quizQuestionSchema = new Schema<IQuizQuestion>(
     prompt: { type: String, required: true, trim: true },
     type: { type: String, enum: ['MCQ', 'TRUE_FALSE', 'SHORT_ANSWER'], default: 'MCQ' },
     options: { type: [String], default: [] },
-    correctAnswer: { type: String, required: true, trim: true },
+    correctAnswer: { type: String, trim: true, default: '' },
     points: { type: Number, required: true, min: 1, default: 1 },
     version: { type: Number, required: true, min: 1, default: 1 },
     source: { type: String, enum: ['MANUAL', 'AI_GENERATED'], default: 'MANUAL' },

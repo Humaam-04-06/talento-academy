@@ -13,10 +13,26 @@ import { User } from '../../models/User.model';
 import { AppError } from '../../utils/apiResponse';
 import { createQuizGenerationService } from '../assessment/assessment-generation/quizGeneration.service';
 
+let expirationWorker: NodeJS.Timeout | undefined;
+function startQuizExpirationWorker(): void {
+  if (expirationWorker) return;
+  expirationWorker = setInterval(() => {
+    void autoSubmitExpiredQuizAttempts().catch((error: unknown) => {
+      console.error('[quizzes.expirationWorker] Failed to submit expired attempts:', error);
+    });
+  }, 1000);
+  expirationWorker.unref();
+}
+
+mongoose.connection.on('connected', startQuizExpirationWorker);
+if (mongoose.connection.readyState === 1) startQuizExpirationWorker();
+
 export interface QuizQuestionInput {
+  id?: string;
   prompt: string;
-  options: string[];
-  correctAnswer: string;
+  type?: 'MCQ' | 'TRUE_FALSE' | 'SHORT_ANSWER';
+  options?: string[];
+  correctAnswer?: string;
   points?: number;
 }
 
@@ -347,14 +363,15 @@ export async function createTeacherQuiz(
 
   const generatedByAi = !input.questions || input.questions.length === 0;
   const normalizedQuestions = questions.map((question, index) => {
+    const type = question.type ?? 'MCQ';
     const options = (question.options ?? []).map((option) => option.trim()).filter(Boolean);
-    const correctAnswer = question.correctAnswer?.trim();
-    if (!question.prompt?.trim() || options.length < 2 || !correctAnswer || !options.includes(correctAnswer)) {
-      throw new AppError('Each question needs a prompt, at least two options, and a matching correct answer', 400, 'VALIDATION_ERROR');
+    const correctAnswer = question.correctAnswer?.trim() ?? '';
+    if (!question.prompt?.trim() || (type !== 'SHORT_ANSWER' && (options.length < 2 || !correctAnswer || !options.includes(correctAnswer))) || (type === 'TRUE_FALSE' && !['true','false'].includes(correctAnswer.toLowerCase()))) {
+      throw new AppError('Each objective question needs valid options and a matching answer; free-text questions need a prompt', 400, 'VALIDATION_ERROR');
     }
     return {
       prompt: question.prompt.trim(),
-      type: 'MCQ' as const,
+      type,
       options,
       correctAnswer,
       points: question.points && question.points > 0 ? question.points : 1,
@@ -390,7 +407,7 @@ export async function createTeacherQuiz(
 export async function updateTeacherQuiz(
   teacherId: string,
   quizId: string,
-  updates: { title?: string; description?: string; isPublished?: boolean }
+  updates: { title?: string; description?: string; isPublished?: boolean; questions?: QuizQuestionInput[] }
 ) {
   ensureObjectId(quizId, 'quiz');
   const quiz = await Quiz.findById(quizId);
@@ -405,6 +422,32 @@ export async function updateTeacherQuiz(
   }
   if (typeof updates.isPublished === 'boolean') {
     quiz.isPublished = updates.isPublished;
+  }
+  if (updates.questions !== undefined) {
+    if (!Array.isArray(updates.questions) || updates.questions.length === 0) {
+      throw new AppError('At least one quiz question is required', 400, 'VALIDATION_ERROR');
+    }
+    const current = await QuizQuestion.find({ quiz: quiz._id }).sort({ sortOrder: 1 });
+    for (const [index, input] of updates.questions.entries()) {
+      const question = input.id
+        ? current.find((item) => item._id.toString() === input.id)
+        : current[index];
+      if (!question) throw new AppError('Question does not belong to this quiz', 400, 'VALIDATION_ERROR');
+      const type = input.type ?? question.type;
+      const options = input.options?.map((option) => option.trim()).filter(Boolean) ?? question.options;
+      const correctAnswer = input.correctAnswer?.trim() ?? question.correctAnswer;
+      if (!input.prompt?.trim() || (type !== 'SHORT_ANSWER' && (options.length < 2 || !correctAnswer || !options.includes(correctAnswer))) || (type === 'TRUE_FALSE' && !['true', 'false'].includes(correctAnswer.toLowerCase()))) {
+        throw new AppError('Question fields are invalid', 400, 'VALIDATION_ERROR');
+      }
+      question.prompt = input.prompt.trim();
+      question.type = type;
+      question.options = options;
+      question.correctAnswer = correctAnswer;
+      question.points = input.points && input.points > 0 ? input.points : question.points;
+      question.sortOrder = index;
+      question.version += 1;
+      await question.save();
+    }
   }
   await quiz.save();
   return getQuizForUser(quizId, teacherId, 'teacher');
@@ -422,6 +465,47 @@ async function finishedAttempt(studentId: string, quizId: string) {
     student: studentId,
     status: { $in: ['GRADED', 'SUBMITTED', 'CANCELLED'] },
   }).sort({ createdAt: -1 });
+}
+
+async function autoSubmitAttempt(attempt: InstanceType<typeof QuizAttempt>): Promise<void> {
+  if (attempt.status !== 'IN_PROGRESS' || !attempt.expiresAt || attempt.expiresAt.getTime() > Date.now()) return;
+  const needsReview = attempt.questionSnapshots.some((question) => question.type === 'SHORT_ANSWER');
+  attempt.status = needsReview ? 'SUBMITTED' : 'GRADED';
+  attempt.submittedAt = new Date();
+  attempt.autoSubmittedAt = new Date();
+  await attempt.save();
+
+  const saved = new Map(attempt.answers.map((answer) => [answer.questionId.toString(), answer.answer.trim()]));
+  let totalPoints = 0;
+  let objectiveScore = 0;
+  for (const question of attempt.questionSnapshots) {
+    totalPoints += question.points;
+    if (question.type !== 'SHORT_ANSWER' && saved.get(question.questionId.toString()) === question.correctAnswer) {
+      objectiveScore += question.points;
+    }
+  }
+  const quiz = await Quiz.findById(attempt.quiz);
+  const percentage = totalPoints ? Math.round((objectiveScore / totalPoints) * 100) : 0;
+  await QuizResult.findOneAndUpdate(
+    { attempt: attempt._id },
+    { $setOnInsert: {
+      attempt: attempt._id,
+      quiz: attempt.quiz,
+      student: attempt.student,
+      score: objectiveScore,
+      totalPoints,
+      percentage,
+      passed: !needsReview && percentage >= (quiz?.passingScorePercent ?? 60),
+      isPublished: !needsReview,
+    } },
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
+  );
+}
+
+async function autoSubmitExpiredQuizAttempts(): Promise<void> {
+  if (mongoose.connection.readyState !== 1) return;
+  const attempts = await QuizAttempt.find({ status: 'IN_PROGRESS', expiresAt: { $lte: new Date() } }).limit(100);
+  for (const attempt of attempts) await autoSubmitAttempt(attempt);
 }
 
 export async function startStudentQuiz(studentId: string, quizId: string) {
@@ -451,6 +535,9 @@ export async function startStudentQuiz(studentId: string, quizId: string) {
       })),
       answers: [],
       startedAt: new Date(),
+      expiresAt: quiz?.timeLimitMinutes
+        ? new Date(Date.now() + quiz.timeLimitMinutes * 60_000)
+        : undefined,
     });
   }
 
@@ -586,38 +673,51 @@ export async function submitStudentQuiz(
   if (!activeAttempt) {
     throw new AppError('Start the quiz before submitting answers', 400, 'QUIZ_NOT_STARTED');
   }
+  if (activeAttempt.expiresAt && Date.now() >= activeAttempt.expiresAt.getTime()) {
+    await saveStudentQuizAnswers(studentId, quizId, []);
+    throw new AppError('Quiz time has expired; attempt was submitted automatically', 409, 'QUIZ_TIME_EXPIRED');
+  }
 
-  const answerMap = new Map(answers.map((item) => [item.questionId, item.answer]));
+  const answerMap = new Map(activeAttempt.answers.map((item) => [item.questionId.toString(), item.answer]));
+  for (const item of answers) answerMap.set(item.questionId, item.answer);
   const aiGrades = await gradeAnswersWithAi(
-    questions.map((question) => ({
-      questionId: question._id.toString(),
-      prompt: question.prompt,
-      options: question.options,
-      selectedAnswer: (answerMap.get(question._id.toString()) ?? '').trim(),
-      correctAnswer: question.correctAnswer,
-    }))
+    questions
+      .filter((question) => question.type !== 'SHORT_ANSWER')
+      .map((question) => {
+        const snapshot = activeAttempt.questionSnapshots.find((item) => String(item.questionId) === question._id.toString());
+        return ({
+        questionId: question._id.toString(),
+        prompt: snapshot?.prompt ?? question.prompt,
+        options: snapshot?.options ?? question.options,
+        selectedAnswer: (answerMap.get(question._id.toString()) ?? '').trim(),
+        correctAnswer: snapshot?.correctAnswer ?? question.correctAnswer,
+      }); })
   );
-
   let score = 0;
   let totalPoints = 0;
   const questionResults = questions.map((question) => {
+    const snapshot = activeAttempt?.questionSnapshots.find((item) => String(item.questionId) === question._id.toString());
+    const points = snapshot?.points ?? question.points;
+    const correctAnswer = snapshot?.correctAnswer ?? question.correctAnswer;
     const selected = (answerMap.get(question._id.toString()) ?? '').trim();
-    const isCorrect = aiGrades.get(question._id.toString()) === true;
-    totalPoints += question.points;
-    if (isCorrect) score += question.points;
+    const questionType = snapshot?.type ?? question.type;
+    const isCorrect = questionType !== 'SHORT_ANSWER' && aiGrades.get(question._id.toString()) === true;
+    totalPoints += points;
+    if (isCorrect) score += points;
     return {
       questionId: question._id.toString(),
-      prompt: question.prompt,
+      prompt: snapshot?.prompt ?? question.prompt,
       selectedAnswer: selected,
-      correctAnswer: question.correctAnswer,
+      correctAnswer,
       isCorrect,
-      pointsEarned: isCorrect ? question.points : 0,
-      pointsPossible: question.points,
+      pointsEarned: isCorrect ? points : 0,
+      pointsPossible: points,
     };
   });
 
+  const subjective = questions.some((question) => (activeAttempt.questionSnapshots.find((item) => String(item.questionId) === question._id.toString())?.type ?? question.type) === 'SHORT_ANSWER');
   const attempt = activeAttempt;
-  attempt.status = 'GRADED';
+  attempt.status = subjective ? 'SUBMITTED' : 'GRADED';
   attempt.answers = questions.map((question) => ({
     questionId: question._id,
     answer: answerMap.get(question._id.toString()) ?? '',
@@ -634,20 +734,73 @@ export async function submitStudentQuiz(
     score,
     totalPoints,
     percentage,
-    passed: percentage >= (quiz?.passingScorePercent ?? 60),
-    feedback: 'Checked by AI against the stored correct answers.',
+    passed: !subjective && percentage >= (quiz?.passingScorePercent ?? 60),
+    isPublished: !subjective,
+    feedback: subjective ? '' : 'Checked by AI against the stored correct answers.',
   });
 
   return {
     quizId: quizView.id,
     title: quizView.title,
-    score,
-    totalPoints,
-    percentage,
-    passed: result.passed,
-    gradedBy: 'ai',
-    questionResults,
+    submitted: true,
+    pendingReview: subjective,
+    resultPublished: result.isPublished,
+    ...(!subjective ? {
+      score: result.score,
+      totalPoints,
+      percentage: result.percentage,
+      passed: result.passed,
+      gradedBy: 'system',
+      questionResults,
+    } : {}),
   };
+}
+
+/** Autosave answers; when the deadline has passed, persist submission and grade objective items. */
+export async function saveStudentQuizAnswers(studentId: string, quizId: string, answers: Array<{questionId:string;answer:string}>) {
+  const attempt = await QuizAttempt.findOne({ quiz: quizId, student: studentId, status: 'IN_PROGRESS' });
+  if (!attempt) throw new AppError('No in-progress attempt', 404, 'QUIZ_ATTEMPT_NOT_FOUND');
+  if (attempt.expiresAt && Date.now() >= attempt.expiresAt.getTime()) {
+    await autoSubmitAttempt(attempt);
+    return { attempt, autoSubmitted: true };
+  }
+  const valid = new Set(attempt.questionSnapshots.map((q) => q.questionId.toString()));
+  const saved = new Map(attempt.answers.map((a) => [a.questionId.toString(), a.answer]));
+  for (const item of answers) {
+    if (!valid.has(item.questionId) || typeof item.answer !== 'string') throw new AppError('Invalid quiz answer', 400, 'VALIDATION_ERROR');
+    saved.set(item.questionId, item.answer);
+  }
+  attempt.answers = [...saved].map(([questionId, answer]) => ({ questionId: new mongoose.Types.ObjectId(questionId), answer }));
+  await attempt.save();
+  return { attempt, autoSubmitted: false };
+}
+
+/** Teacher finalizes pending subjective grading; students only see published results. */
+export async function finalizeQuizResult(teacherId: string, attemptId: string, grades: Array<{questionId:string;points:number}>, feedback = '') {
+  const attempt = await QuizAttempt.findById(attemptId);
+  if (!attempt) throw new AppError('Attempt not found', 404, 'QUIZ_ATTEMPT_NOT_FOUND');
+  const quiz = await Quiz.findById(attempt.quiz);
+  if (!quiz || String(quiz.createdBy) !== teacherId) throw new AppError('Quiz not found', 404, 'QUIZ_NOT_FOUND');
+  const answers = new Map(attempt.answers.map((a) => [a.questionId.toString(), a.answer.trim()]));
+  const gradeById = new Map(grades.map((g) => [g.questionId, g.points]));
+  let score = 0; let totalPoints = 0;
+  for (const q of attempt.questionSnapshots) {
+    totalPoints += q.points;
+    const awarded = q.type === 'SHORT_ANSWER' ? (gradeById.get(q.questionId.toString()) ?? 0) : (answers.get(q.questionId.toString()) === q.correctAnswer ? q.points : 0);
+    if (awarded < 0 || awarded > q.points) throw new AppError('Grade exceeds question points', 400, 'VALIDATION_ERROR');
+    score += awarded;
+  }
+  const percentage = totalPoints ? Math.round(score / totalPoints * 100) : 0;
+  const result = await QuizResult.findOneAndUpdate({ attempt: attempt._id }, { $set: { score, totalPoints, percentage, passed: percentage >= quiz.passingScorePercent, gradedBy: teacherId, feedback, gradedAt: new Date(), isPublished: true } }, { new: true, upsert: true, setDefaultsOnInsert: true });
+  attempt.status = 'GRADED'; await attempt.save();
+  return result;
+}
+
+export async function getPublishedQuizResult(studentId: string, quizId: string) {
+  ensureObjectId(quizId, 'quiz');
+  const result = await QuizResult.findOne({ quiz: quizId, student: studentId, isPublished: true }).sort({ gradedAt: -1 });
+  if (!result) throw new AppError('Quiz result is not available', 404, 'QUIZ_RESULT_NOT_PUBLISHED');
+  return result;
 }
 
 export async function listTeacherQuizResults(teacherId: string) {

@@ -35,7 +35,7 @@ export async function getPublicCourseCurriculum(courseId: string) {
     throw new AppError('Published course not found', 404, 'COURSE_NOT_FOUND');
   }
 
-  const modules = await CourseModule.find({ course: course._id }).sort({
+  const modules = await CourseModule.find({ course: course._id, isPublished: true }).sort({
     sortOrder: 1,
   });
   const moduleIds = modules.map((mod) => mod._id);
@@ -72,6 +72,7 @@ export async function getAdminCourseCurriculum(courseId: string) {
   const lessons = await Lesson.find({
     course: course._id,
     module: { $in: moduleIds },
+    isPublished: true,
   }).sort({ sortOrder: 1 });
   const lessonIds = lessons.map((lesson) => lesson._id);
   const materials = await LearningMaterial.find({

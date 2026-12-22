@@ -13,6 +13,8 @@ import { LearningMaterial } from '../models/LearningMaterial.model';
 import { Lesson } from '../models/Lesson.model';
 import { Mentor } from '../models/Mentor.model';
 import { Notification } from '../models/Notification.model';
+import { Quiz } from '../models/Quiz.model';
+import { QuizQuestion } from '../models/QuizQuestion.model';
 import { StudentProfile } from '../models/StudentProfile.model';
 import { TeacherProfile } from '../models/TeacherProfile.model';
 import { User } from '../models/User.model';
@@ -55,30 +57,37 @@ async function seed(): Promise<void> {
   // 1. Users (Admin, Teacher, Students)
   const admin = await ensureUser({
     name: 'Talento Admin',
-    email: 'admin@talento.academy',
-    password: 'Admin@12345',
+    email: 'admin@demo.talento.local',
+    password: 'DemoOnly-Admin-2026',
     role: 'admin',
   });
 
   const teacher1 = await ensureUser({
-    name: 'Zainab Tariq',
-    email: 'teacher@talento.academy',
-    password: 'Teacher@12345',
+    name: 'Demo Teacher One',
+    email: 'teacher1@demo.talento.local',
+    password: 'DemoOnly-Teacher-2026',
     role: 'teacher',
   });
 
   const student1 = await ensureUser({
-    name: 'Ali Raza',
-    email: 'student@talento.academy',
-    password: 'Student@12345',
+    name: 'Demo Student One',
+    email: 'student1@demo.talento.local',
+    password: 'DemoOnly-Student-2026',
     role: 'student',
   });
 
   const student2 = await ensureUser({
-    name: 'Ayesha Siddiqui',
-    email: 'ayesha@talento.academy',
-    password: 'Student@12345',
+    name: 'Demo Student Two',
+    email: 'student2@demo.talento.local',
+    password: 'DemoOnly-Student-2026',
     role: 'student',
+  });
+
+  const teacher2 = await ensureUser({
+    name: 'Demo Teacher Two',
+    email: 'teacher2@demo.talento.local',
+    password: 'DemoOnly-Teacher-2026',
+    role: 'teacher',
   });
 
   // 2. Teacher & Student Profiles
@@ -87,7 +96,7 @@ async function seed(): Promise<void> {
     {
       $setOnInsert: {
         user: teacher1._id,
-        bio: 'Senior Full-Stack & AI Engineer mentoring cohorts at Talento Academy.',
+    bio: 'Pre-activated demo teacher account for local LMS walkthroughs.',
         expertise: ['TypeScript', 'Node.js', 'React', 'MongoDB', 'AI Engineering'],
         availability: 'available',
         assignedCourses: [],
@@ -96,17 +105,23 @@ async function seed(): Promise<void> {
     { upsert: true, returnDocument: 'after' }
   );
 
+  await TeacherProfile.findOneAndUpdate(
+    { user: teacher2._id },
+    { $setOnInsert: { user: teacher2._id, bio: 'Pre-activated demo teacher account.', expertise: ['JavaScript', 'Web Development'], availability: 'available', assignedCourses: [] } },
+    { upsert: true, returnDocument: 'after' }
+  );
+
   await StudentProfile.findOneAndUpdate(
     { user: student1._id },
     {
       $setOnInsert: {
         user: student1._id,
-        mobile: '03001234567',
-        city: 'Karachi',
+        mobile: '00000000001',
+        city: 'Demo City',
         educationLevel: 'bachelors',
-        institutionName: 'FAST NUCES',
+        institutionName: 'Demo Institute',
         passingYear: 2025,
-        learningGoal: 'Build production-grade full-stack and AI web apps.',
+        learningGoal: 'Practice full-stack web development in a demo environment.',
         enrollmentStatus: 'ENROLLED',
       },
     },
@@ -118,10 +133,10 @@ async function seed(): Promise<void> {
     {
       $setOnInsert: {
         user: student2._id,
-        mobile: '03219876543',
-        city: 'Lahore',
+        mobile: '00000000002',
+        city: 'Sample City',
         educationLevel: 'intermediate',
-        institutionName: 'Punjab College',
+        institutionName: 'Sample Institute',
         passingYear: 2026,
         learningGoal: 'Start a career in modern web development.',
         enrollmentStatus: 'APPLICANT',
@@ -146,6 +161,7 @@ async function seed(): Promise<void> {
         isPublished: true,
         admissionOpen: true,
         status: 'PUBLISHED',
+        thumbnail: 'https://example.com/demo-fullstack-thumbnail.jpg',
       },
     },
     { upsert: true, returnDocument: 'after' }
@@ -166,6 +182,7 @@ async function seed(): Promise<void> {
         isPublished: true,
         admissionOpen: true,
         status: 'PUBLISHED',
+        thumbnail: 'https://example.com/demo-ai-thumbnail.jpg',
       },
     },
     { upsert: true, returnDocument: 'after' }
@@ -194,6 +211,15 @@ async function seed(): Promise<void> {
   await TeacherProfile.updateOne(
     { user: teacher1._id },
     { $addToSet: { assignedCourses: { $each: [webCourse._id, aiCourse._id] } } }
+  );
+  await TeacherProfile.updateOne(
+    { user: teacher2._id },
+    { $addToSet: { assignedCourses: aiCourse._id } }
+  );
+  await CourseTeacherAssignment.findOneAndUpdate(
+    { course: aiCourse._id, teacher: teacher2._id },
+    { $setOnInsert: { course: aiCourse._id, teacher: teacher2._id, assignedBy: admin._id, isActive: true } },
+    { upsert: true, returnDocument: 'after' }
   );
 
   // 4. Modules, Lessons & Materials for Web Course
@@ -224,6 +250,22 @@ async function seed(): Promise<void> {
         isPublished: true,
       },
     },
+    { upsert: true, returnDocument: 'after' }
+  );
+
+  const demoQuiz = await Quiz.findOneAndUpdate(
+    { course: webCourse._id, title: 'Demo mixed question quiz' },
+    { $set: { course: webCourse._id, module: mod1._id, createdBy: teacher1._id, title: 'Demo mixed question quiz', description: 'Demo-only objective and short-answer quiz.', timeLimitMinutes: 20, questionCount: 2, passingScorePercent: 60, difficulty: 'easy', source: 'MANUAL', isPublished: true } },
+    { upsert: true, returnDocument: 'after' }
+  );
+  await QuizQuestion.findOneAndUpdate(
+    { quiz: demoQuiz._id, sortOrder: 0 },
+    { $set: { quiz: demoQuiz._id, prompt: 'Which runtime executes JavaScript on the server?', type: 'MCQ', options: ['Node.js', 'CSS'], correctAnswer: 'Node.js', points: 1, version: 1, source: 'MANUAL', sortOrder: 0 } },
+    { upsert: true, returnDocument: 'after' }
+  );
+  await QuizQuestion.findOneAndUpdate(
+    { quiz: demoQuiz._id, sortOrder: 1 },
+    { $set: { quiz: demoQuiz._id, prompt: 'Briefly describe one benefit of TypeScript.', type: 'SHORT_ANSWER', options: [], correctAnswer: '', points: 2, version: 1, source: 'MANUAL', sortOrder: 1 } },
     { upsert: true, returnDocument: 'after' }
   );
 
@@ -284,13 +326,13 @@ async function seed(): Promise<void> {
         course: webCourse._id,
         applicantSnapshot: {
           fullName: student1.name,
-          mobile: '03001234567',
+          mobile: '00000000001',
           email: student1.email,
-          city: 'Karachi',
+          city: 'Demo City',
           educationLevel: 'bachelors',
-          institutionName: 'FAST NUCES',
+          institutionName: 'Demo Institute',
           passingYear: 2025,
-          learningGoal: 'Build production-grade full-stack and AI web apps.',
+          learningGoal: 'Practice full-stack web development in a demo environment.',
           consent: true,
         },
         status: 'APPROVED',
@@ -311,11 +353,11 @@ async function seed(): Promise<void> {
         course: aiCourse._id,
         applicantSnapshot: {
           fullName: student2.name,
-          mobile: '03219876543',
+          mobile: '00000000002',
           email: student2.email,
-          city: 'Lahore',
+          city: 'Sample City',
           educationLevel: 'intermediate',
-          institutionName: 'Punjab College',
+          institutionName: 'Sample Institute',
           passingYear: 2026,
           learningGoal: 'Start a career in modern web development.',
           consent: true,
@@ -344,11 +386,11 @@ async function seed(): Promise<void> {
 
   // 6. Mentors, Workshops, FAQs, Settings & Notification
   const mentor =
-    (await Mentor.findOne({ name: 'Zainab Tariq' })) ||
+    (await Mentor.findOne({ name: 'Demo Mentor' })) ||
     (await Mentor.create({
-      name: 'Zainab Tariq',
-      bio: 'Lead Mentor for Full-Stack Web & AI Engineering cohorts.',
-      expertise: ['React', 'Node.js', 'TypeScript', 'RAG'],
+      name: 'Demo Mentor',
+      bio: 'Sample mentor profile for local LMS demonstrations.',
+      expertise: ['JavaScript', 'Web Development'],
       availability: 'available',
     }));
 
@@ -401,7 +443,7 @@ async function seed(): Promise<void> {
     });
   }
 
-  console.log('[seed] Done! Seeded users, courses, modules, lessons, batch, admissions, enrollment, mentor, workshop, FAQ, and settings.');
+  console.log('[seed] Done! Seeded demo accounts (teachers pre-activated for convenience), courses, curriculum, mixed quiz, batch, admissions, enrollment, mentor, workshop, FAQ, and settings.');
   await mongoose.disconnect();
 }
 

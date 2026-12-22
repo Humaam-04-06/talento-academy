@@ -25,6 +25,8 @@ export interface IQuizAttempt extends Document {
   answers: IQuizAttemptAnswer[];
   startedAt: Date;
   submittedAt?: Date;
+  expiresAt?: Date;
+  autoSubmittedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -47,7 +49,7 @@ const quizAttemptSchema = new Schema<IQuizAttempt>(
         prompt: { type: String, required: true },
         type: { type: String, enum: ['MCQ', 'TRUE_FALSE', 'SHORT_ANSWER'], required: true },
         options: { type: [String], default: [] },
-        correctAnswer: { type: String, required: true },
+        correctAnswer: { type: String, default: '' },
         points: { type: Number, required: true },
       },
     ],
@@ -59,6 +61,8 @@ const quizAttemptSchema = new Schema<IQuizAttempt>(
     ],
     startedAt: { type: Date, default: Date.now },
     submittedAt: { type: Date },
+    expiresAt: { type: Date },
+    autoSubmittedAt: { type: Date },
   },
   {
     timestamps: true,

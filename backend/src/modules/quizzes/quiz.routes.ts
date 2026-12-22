@@ -3,10 +3,13 @@ import { authenticate } from '../../middleware/authenticate';
 import { authorizeRole } from '../../middleware/authorizeRole';
 import {
   getCourseModules,
+  getMyQuizResult,
   getQuiz,
   getQuizResults,
   getQuizzes,
   patchQuiz,
+  patchQuizAnswers,
+  postFinalizeQuiz,
   postQuiz,
   postQuizCancel,
   postQuizStart,
@@ -31,5 +34,8 @@ router.post('/:quizId/start', authenticate, authorizeRole('student'), postQuizSt
 router.post('/:quizId/warning', authenticate, authorizeRole('student'), postQuizWarning);
 router.post('/:quizId/cancel', authenticate, authorizeRole('student'), postQuizCancel);
 router.post('/:quizId/submit', authenticate, authorizeRole('student'), postQuizSubmit);
+router.patch('/:quizId/answers', authenticate, authorizeRole('student'), patchQuizAnswers);
+router.get('/:quizId/results/me', authenticate, authorizeRole('student'), getMyQuizResult);
+router.post('/attempts/:attemptId/finalize', authenticate, authorizeRole('teacher'), postFinalizeQuiz);
 
 export default router;

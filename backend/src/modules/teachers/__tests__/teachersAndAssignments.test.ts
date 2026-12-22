@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import mongoose from 'mongoose';
-import { Course } from '../../models/Course.model';
-import { CourseTeacherAssignment } from '../../models/CourseTeacherAssignment.model';
-import { TeacherInvitation } from '../../models/TeacherInvitation.model';
-import { TeacherProfile } from '../../models/TeacherProfile.model';
-import { User } from '../../models/User.model';
-import { apiCall, createTestUser, startTestServer, type TestServer } from './testHelper';
+import { Course } from '../../../models/Course.model';
+import { CourseTeacherAssignment } from '../../../models/CourseTeacherAssignment.model';
+import { TeacherInvitation } from '../../../models/TeacherInvitation.model';
+import { TeacherProfile } from '../../../models/TeacherProfile.model';
+import { User } from '../../../models/User.model';
+import { apiCall, createTestUser, startTestServer, type TestServer } from '../../../tests/lms/testHelper';
 
 describe('Teachers invite flow, course-assignments & RBAC', () => {
   let server: TestServer;
@@ -73,6 +73,10 @@ describe('Teachers invite flow, course-assignments & RBAC', () => {
     const token = invite.json.data.invitationToken;
     userIds.push(teacherId);
 
+    const pendingLogin = await apiCall(server.baseUrl, 'POST', '/api/auth/login', { email: teacherEmail, password: 'Anything123!' });
+    assert.equal(pendingLogin.status, 403);
+    assert.equal(pendingLogin.json?.error?.code, 'AUTH_INVITE_PENDING');
+
     const accept = await apiCall(server.baseUrl, 'POST', '/api/auth/teachers/accept-invite', {
       token,
       name: 'Invited Teacher',
@@ -89,6 +93,17 @@ describe('Teachers invite flow, course-assignments & RBAC', () => {
       password: 'AnotherPassword123!',
     });
     assert.equal(reuse.status, 409);
+
+    const expiredInvite = await apiCall(server.baseUrl, 'POST', '/api/auth/teachers/invite', { name: 'Expired Teacher', email: `expired_${Date.now()}@test.com` }, adminToken);
+    assert.equal(expiredInvite.status, 201);
+    const expiredToken = expiredInvite.json.data.invitationToken;
+    userIds.push(expiredInvite.json.data.teacher.id);
+    const expiredRecord = await TeacherInvitation.findById(expiredInvite.json.data.invitationId);
+    assert.ok(expiredRecord);
+    expiredRecord!.expiresAt = new Date(Date.now() - 1000);
+    await expiredRecord!.save();
+    const expiration = await apiCall(server.baseUrl, 'POST', '/api/auth/teachers/accept-invite', { token: expiredToken, name: 'Expired Teacher', email: expiredInvite.json.data.teacher.email, password: 'TeacherPassword123!' });
+    assert.equal(expiration.status, 410);
 
     const assign = await apiCall(
       server.baseUrl,

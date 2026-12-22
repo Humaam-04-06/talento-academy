@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Talento Academy Backend API
   version: 1.0.0
-  description: Core LMS, Auth, Admissions, Curriculum, Batches, Enrollments, and Assignments API.
+  description: Talento Academy LMS API including auth, admissions, curriculum, assessments, workshops, AI and student/teacher self-service.
 servers:
   - url: https://api.minhafragrances.pk
     description: Production (Vercel)
@@ -46,6 +46,11 @@ paths:
       responses:
         '200': { description: Authenticated with JWT }
         '403': { description: Pending invite or inactive account }
+  /api/auth/change-password:
+    post:
+      summary: Change authenticated user's password
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Password changed } }
   /api/auth/teachers/invite:
     post:
       summary: Admin invites a teacher (one-time expiring token)
@@ -53,6 +58,10 @@ paths:
       responses:
         '201': { description: Invitation created with token and expiry }
         '403': { description: Admin role required }
+    get:
+      summary: Preview a teacher invitation token
+      parameters: [{ in: query, name: token, required: true, schema: { type: string } }]
+      responses: { '200': { description: Invitation details }, '410': { description: Invitation expired } }
   /api/auth/teachers/accept-invite:
     post:
       summary: Teacher accepts one-time invite and sets own password
@@ -77,7 +86,7 @@ paths:
       security: [{ bearerAuth: [] }]
       responses: { '200': { description: All courses } }
     post:
-      summary: Create course (admin)
+      summary: Create course (admin; accepts thumbnail URL or Cloudinary image data URI)
       security: [{ bearerAuth: [] }]
       responses: { '201': { description: Course created } }
   /api/courses/{courseId}:
@@ -86,7 +95,7 @@ paths:
       security: [{ bearerAuth: [] }]
       responses: { '200': { description: Course detail } }
     patch:
-      summary: Update course (admin)
+      summary: Update course including thumbnail (admin)
       security: [{ bearerAuth: [] }]
       responses: { '200': { description: Course updated } }
   /api/courses/{courseId}/publish:
@@ -330,3 +339,239 @@ paths:
       summary: Publish or unpublish workshop (admin)
       security: [{ bearerAuth: [] }]
       responses: { '200': { description: Workshop publish state updated } }
+  /api/workshops/public:
+    get:
+      summary: List published workshops only (public)
+      responses: { '200': { description: Published workshops } }
+  /api/workshops/{workshopId}/close:
+    patch:
+      summary: Close workshop (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Workshop closed } }
+  /api/workshops/{workshopId}/archive:
+    patch:
+      summary: Archive workshop (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Workshop archived } }
+  /api/quizzes:
+    get:
+      summary: List quizzes for authenticated teacher or student
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Quiz list } }
+    post:
+      summary: Create quiz (assigned teacher)
+      security: [{ bearerAuth: [] }]
+      responses: { '201': { description: Quiz created } }
+  /api/quizzes/results:
+    get:
+      summary: List quiz results for quizzes owned by the authenticated teacher
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Teacher quiz results } }
+  /api/quizzes/modules/{courseId}:
+    get:
+      summary: List modules for a course assigned to the authenticated teacher
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Course modules } }
+  /api/quizzes/{quizId}:
+    get:
+      summary: Get quiz for authenticated teacher or enrolled student
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Quiz detail } }
+    patch:
+      summary: Update quiz metadata or question versions (owner teacher)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Quiz updated } }
+  /api/quizzes/{quizId}/start:
+    post:
+      summary: Start persisted student attempt with question snapshots and timer
+      security: [{ bearerAuth: [] }]
+      responses: { '201': { description: Attempt started } }
+  /api/quizzes/{quizId}/answers:
+    patch:
+      summary: Autosave answers; expired attempts are submitted automatically
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Attempt answers saved } }
+  /api/quizzes/{quizId}/submit:
+    post:
+      summary: Submit quiz answers and persist scores
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Quiz submitted } }
+  /api/quizzes/{quizId}/warning:
+    post:
+      summary: Record a student quiz screen-leave warning
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Warning recorded; third warning cancels attempt } }
+  /api/quizzes/{quizId}/cancel:
+    post:
+      summary: Cancel an in-progress student quiz attempt
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Attempt cancelled } }
+  /api/quizzes/{quizId}/results/me:
+    get:
+      summary: Get student's finalized and published result only
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Published result }, '404': { description: Result not published } }
+  /api/quizzes/attempts/{attemptId}/finalize:
+    post:
+      summary: Teacher grades subjective answers and publishes final result
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Finalized result } }
+  /api/admissions/me:
+    get:
+      summary: List authenticated student's own admission applications
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Student applications } }
+  /api/admissions/{id}:
+    get:
+      summary: Get admission application (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Admission application } }
+  /api/courses/modules/{moduleId}:
+    patch:
+      summary: Update course module (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Module updated } }
+    delete:
+      summary: Delete module, lessons and materials (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Module deleted } }
+  /api/courses/lessons/{lessonId}:
+    patch:
+      summary: Update lesson (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Lesson updated } }
+    delete:
+      summary: Delete lesson and materials (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Lesson deleted } }
+  /api/courses/materials/{materialId}:
+    patch:
+      summary: Update learning material (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Material updated } }
+    delete:
+      summary: Delete learning material (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Material deleted } }
+  /api/teachers/me:
+    get:
+      summary: Get authenticated teacher profile
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Teacher profile } }
+    patch:
+      summary: Update authenticated teacher profile
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Teacher profile updated } }
+  /api/teachers/me/courses:
+    get:
+      summary: List authenticated teacher's assigned courses
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Assigned courses } }
+  /api/teachers/me/batches:
+    get:
+      summary: List authenticated teacher's assigned batches
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Assigned batches } }
+  /api/teachers/me/students:
+    get:
+      summary: List students in teacher's assigned courses and batches
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Assigned students } }
+  /api/enrollments/me:
+    get:
+      summary: List authenticated student's enrollments
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Student enrollments } }
+  /api/inquiries:
+    post:
+      summary: Submit a public inquiry
+      responses: { '201': { description: Inquiry created } }
+    get:
+      summary: List inquiries (admin only)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Inquiry list }, '401': { description: Authentication required }, '403': { description: Admin role required } }
+  /api/faqs:
+    get:
+      summary: List public FAQs
+      responses: { '200': { description: FAQ list } }
+  /api/mentors:
+    get:
+      summary: List public mentors
+      responses: { '200': { description: Mentor list } }
+  /api/settings:
+    get:
+      summary: Read academy settings (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Academy settings } }
+    patch:
+      summary: Update academy AI prompts (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Academy settings updated } }
+  /api/students:
+    get:
+      summary: List students (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Student list } }
+  /api/students/me:
+    get:
+      summary: Read own student profile
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Student profile } }
+    patch:
+      summary: Update own student profile
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Student profile updated } }
+  /api/students/me/courses/{courseId}:
+    get:
+      summary: Read own enrolled course and curriculum
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Enrolled course detail } }
+  /api/learning-path:
+    post:
+      summary: Generate a learning path for the authenticated student
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Personalized learning path } }
+  /api/ai/assessment:
+    post:
+      summary: Generate an assessment for a topic
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Generated assessment } }
+  /api/ai/assessment/submit:
+    post:
+      summary: Submit answers for assessment evaluation
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Assessment evaluation } }
+  /api/ai/course-advisor:
+    post:
+      summary: Request course recommendations
+      responses: { '200': { description: Course recommendations } }
+  /api/ai/course-advisor/stream:
+    post:
+      summary: Stream course recommendations
+      responses: { '200': { description: Server-sent event recommendation stream } }
+  /api/ai/academy-assistant:
+    post:
+      summary: Ask the academy assistant
+      responses: { '200': { description: Assistant response } }
+  /api/ai/academy-assistant/stream:
+    post:
+      summary: Stream an academy assistant response
+      responses: { '200': { description: Server-sent event assistant stream } }
+  /api/ai/public-faq:
+    post:
+      summary: Ask a question against public FAQ content
+      responses: { '200': { description: FAQ response } }
+  /api/ai/public-faq/stream:
+    post:
+      summary: Stream a public FAQ response
+      responses: { '200': { description: Server-sent event FAQ stream } }
+  /api/ai/mock-interview/questions:
+    post:
+      summary: Generate mock interview questions (student)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Generated interview questions } }
+  /api/ai/mock-interview/evaluate:
+    post:
+      summary: Evaluate mock interview answers (student)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Interview evaluation } }

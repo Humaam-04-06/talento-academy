@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import mongoose from 'mongoose';
-import { Mentor } from '../../models/Mentor.model';
-import { User } from '../../models/User.model';
-import { Workshop } from '../../models/Workshop.model';
-import { apiCall, createTestUser, startTestServer, type TestServer } from './testHelper';
+import { Mentor } from '../../../models/Mentor.model';
+import { User } from '../../../models/User.model';
+import { Workshop } from '../../../models/Workshop.model';
+import { apiCall, createTestUser, startTestServer, type TestServer } from '../../../tests/lms/testHelper';
 
 describe('Workshops Admin CRUD, thumbnail & RBAC', () => {
   let server: TestServer;
   let adminToken: string;
   let studentToken: string;
+  let teacherToken: string;
   let mentorId: string;
   const userIds: string[] = [];
   const workshopIds: string[] = [];
@@ -18,9 +19,11 @@ describe('Workshops Admin CRUD, thumbnail & RBAC', () => {
     server = await startTestServer();
     const admin = await createTestUser('admin', 'wk');
     const student = await createTestUser('student', 'wk');
+    const teacher = await createTestUser('teacher', 'wk');
     adminToken = admin.token;
     studentToken = student.token;
-    userIds.push(admin.user._id.toString(), student.user._id.toString());
+    teacherToken = teacher.token;
+    userIds.push(admin.user._id.toString(), student.user._id.toString(), teacher.user._id.toString());
 
     const mentor = await Mentor.create({
       name: `Workshop Mentor ${Date.now()}`,
@@ -77,8 +80,25 @@ describe('Workshops Admin CRUD, thumbnail & RBAC', () => {
     workshopIds.push(id);
     assert.equal(created.json.data.thumbnail, 'https://example.com/workshop-thumb.png');
 
+    for (const [method, path, body] of [
+      ['GET', '/api/workshops/admin', undefined],
+      ['GET', `/api/workshops/${id}`, undefined],
+      ['POST', '/api/workshops', { title: 'No', description: 'No', schedule: { startDate: new Date().toISOString() }, mentor: mentorId }],
+      ['PATCH', `/api/workshops/${id}`, { title: 'No' }],
+      ['PATCH', `/api/workshops/${id}/publish`, { isPublished: true }],
+      ['PATCH', `/api/workshops/${id}/close`, {}],
+      ['PATCH', `/api/workshops/${id}/archive`, {}],
+      ['DELETE', `/api/workshops/${id}`, undefined],
+    ] as const) {
+      const forbiddenByStudent = await apiCall(server.baseUrl, method, path, body, studentToken);
+      assert.equal(forbiddenByStudent.status, 403, `student ${method} ${path}`);
+      const forbiddenByTeacher = await apiCall(server.baseUrl, method, path, body, teacherToken);
+      assert.equal(forbiddenByTeacher.status, 403, `teacher ${method} ${path}`);
+    }
+    assert.equal(created.json.data.status, 'DRAFT');
+
     // Draft hidden from public list
-    const pubBefore = await apiCall(server.baseUrl, 'GET', '/api/workshops');
+    const pubBefore = await apiCall(server.baseUrl, 'GET', '/api/workshops/public');
     assert.equal(pubBefore.status, 200);
     assert.ok(!pubBefore.json.data.some((w: { _id: string }) => w._id === id));
 
@@ -98,8 +118,9 @@ describe('Workshops Admin CRUD, thumbnail & RBAC', () => {
     assert.equal(pub.status, 200);
     assert.equal(pub.json.data.isPublished, true);
 
-    const pubAfter = await apiCall(server.baseUrl, 'GET', '/api/workshops');
+    const pubAfter = await apiCall(server.baseUrl, 'GET', '/api/workshops/public');
     assert.ok(pubAfter.json.data.some((w: { _id: string }) => w._id === id));
+    assert.equal(pub.json.data.status, 'PUBLISHED');
 
     // Update thumbnail
     const upd = await apiCall(
@@ -111,6 +132,11 @@ describe('Workshops Admin CRUD, thumbnail & RBAC', () => {
     );
     assert.equal(upd.status, 200);
     assert.equal(upd.json.data.thumbnail, 'https://example.com/workshop-thumb-v2.png');
+
+    const closed = await apiCall(server.baseUrl, 'PATCH', `/api/workshops/${id}/close`, {}, adminToken);
+    assert.equal(closed.json.data.status, 'CLOSED');
+    const archived = await apiCall(server.baseUrl, 'PATCH', `/api/workshops/${id}/archive`, {}, adminToken);
+    assert.equal(archived.json.data.status, 'ARCHIVED');
 
     // Delete
     const del = await apiCall(server.baseUrl, 'DELETE', `/api/workshops/${id}`, undefined, adminToken);
