@@ -9,16 +9,20 @@ import { FormError } from '@/components/ui/FormError';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { DateTimeField } from '@/components/ui/DateField';
+import { TableSkeleton } from '@/components/ui/TableSkeleton';
 import { Textarea } from '@/components/ui/Textarea';
 import { useAuth } from '@/features/authentication/AuthProvider';
-import { ApiError } from '@/services/api';
+import { useToast } from '@/features/feedback/ToastProvider';
+import { errorMessage } from '@/utils/errors';
 import { createAssignment, fetchAssignments, recordId } from '@/services/assignmentApi';
 import { fetchMyTeacherBatches, fetchMyTeacherCourses } from '@/services/teacherApi';
 import { formatDateTime } from '@/utils/datetime';
+import { compactErrors, hasErrors, validateLength, validateRequired } from '@/utils/validation';
 
 export function TeacherAssignmentsPage() {
   const { token } = useAuth();
+  const toast = useToast();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [courseId, setCourseId] = useState('');
@@ -27,6 +31,7 @@ export function TeacherAssignmentsPage() {
   const [instructions, setInstructions] = useState('');
   const [dueAt, setDueAt] = useState('');
   const [formError, setFormError] = useState<string>();
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const assignmentsQuery = useQuery({ queryKey: ['teacher-assignments'], queryFn: () => fetchAssignments(token) });
   const coursesQuery = useQuery({ queryKey: ['teacher-courses'], queryFn: () => fetchMyTeacherCourses(token) });
@@ -53,9 +58,14 @@ export function TeacherAssignmentsPage() {
       setDueAt('');
       setFormError(undefined);
       setOpen(false);
+      toast.success('Assignment published', 'Students in the selected batch can now see this assignment.');
       await queryClient.invalidateQueries({ queryKey: ['teacher-assignments'] });
     },
-    onError: (error) => setFormError(error instanceof ApiError ? error.message : 'Assignment could not be created.'),
+    onError: (error) => {
+      const message = errorMessage(error, 'Assignment could not be created.');
+      setFormError(message);
+      toast.error('Assignment could not be created', message);
+    },
   });
 
   return (
@@ -66,7 +76,7 @@ export function TeacherAssignmentsPage() {
         description="Select both a course and a batch, because the same course can run in more than one batch."
         action={<Button onClick={() => setOpen(true)}>Create assignment</Button>}
       />
-      {assignmentsQuery.isLoading ? <Skeleton className="h-40" /> : null}
+      {assignmentsQuery.isLoading ? <TableSkeleton /> : null}
       {assignmentsQuery.isError ? (
         <ErrorState
           title="Assignments could not be loaded"
@@ -109,16 +119,31 @@ export function TeacherAssignmentsPage() {
         />
       ) : null}
 
-      <Modal open={open} title="Create assignment" onClose={() => setOpen(false)}>
+      <Modal
+        open={open}
+        title="Create assignment"
+        description="Choose a course and batch, then publish the assignment to those students."
+        onClose={() => setOpen(false)}
+      >
         <form
           className="grid gap-4"
           onSubmit={(event) => {
             event.preventDefault();
+            const errors = compactErrors({
+              courseId: validateRequired(courseId, 'Select a course.'),
+              batchId: validateRequired(batchId, 'Select a batch.'),
+              title: validateLength(title, 3, 120, 'Enter an assignment title of at least 3 characters.', 'Title cannot exceed 120 characters.'),
+              instructions: validateLength(instructions, 10, 4000, 'Enter instructions of at least 10 characters.', 'Instructions cannot exceed 4000 characters.'),
+              dueAt: dueAt ? undefined : 'Select a due date and time.',
+            });
+            setFieldErrors(errors as Record<string, string>);
+            if (hasErrors(errors)) return;
             createMutation.mutate();
           }}
         >
           <Select
             label="Course"
+            error={fieldErrors.courseId}
             value={courseId}
             onChange={(event) => {
               setCourseId(event.target.value);
@@ -134,6 +159,7 @@ export function TeacherAssignmentsPage() {
           />
           <Select
             label="Batch"
+            error={fieldErrors.batchId}
             value={batchId}
             onChange={(event) => setBatchId(event.target.value)}
             options={[
@@ -144,9 +170,9 @@ export function TeacherAssignmentsPage() {
               })),
             ]}
           />
-          <Input label="Title" value={title} onChange={(event) => setTitle(event.target.value)} />
-          <Textarea label="Instructions" value={instructions} onChange={(event) => setInstructions(event.target.value)} />
-          <Input label="Due date and time" type="datetime-local" value={dueAt} onChange={(event) => setDueAt(event.target.value)} />
+          <Input label="Title" value={title} error={fieldErrors.title} onChange={(event) => setTitle(event.target.value)} />
+          <Textarea label="Instructions" value={instructions} error={fieldErrors.instructions} onChange={(event) => setInstructions(event.target.value)} />
+          <DateTimeField label="Due date" value={dueAt} error={fieldErrors.dueAt} onChange={setDueAt} />
           <FormError message={formError} />
           <Button type="submit" loading={createMutation.isPending}>
             Publish assignment

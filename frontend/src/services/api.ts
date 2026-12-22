@@ -6,11 +6,14 @@ function isLocalAddress(url: string): boolean {
 
 function resolveApiBaseUrl(): string {
   const configured = import.meta.env.VITE_API_BASE_URL?.trim();
-  if (configured && !isLocalAddress(configured)) {
+  if (configured) {
+    if (isLocalAddress(configured) && !import.meta.env.DEV) {
+      return DEPLOYED_API_BASE_URL;
+    }
     return configured.replace(/\/$/, '');
   }
 
-  return DEPLOYED_API_BASE_URL;
+  return import.meta.env.DEV ? 'http://localhost:5000' : DEPLOYED_API_BASE_URL;
 }
 
 const API_BASE_URL = resolveApiBaseUrl();
@@ -51,7 +54,7 @@ function isSuccessBody<T>(value: unknown): value is ApiSuccessBody<T> {
 }
 
 export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
-  if (!API_BASE_URL || isLocalAddress(API_BASE_URL)) {
+  if (!API_BASE_URL || (!import.meta.env.DEV && isLocalAddress(API_BASE_URL))) {
     throw new ApiError('Academy server is not available on this deployment.', 0, 'API_UNAVAILABLE');
   }
 
@@ -123,7 +126,7 @@ export async function apiStream<T>(
     onToken: (text: string) => void;
   }
 ): Promise<T> {
-  if (!API_BASE_URL || isLocalAddress(API_BASE_URL)) {
+  if (!API_BASE_URL || (!import.meta.env.DEV && isLocalAddress(API_BASE_URL))) {
     throw new ApiError('Academy server is not available on this deployment.', 0, 'API_UNAVAILABLE');
   }
 

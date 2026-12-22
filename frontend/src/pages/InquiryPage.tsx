@@ -17,10 +17,10 @@ import { ApiError, apiRequest } from '@/services/api';
 import { fadeUp, transitionSlow } from '@/utils/motion';
 
 const inquirySchema = z.object({
-  name: z.string().min(2, 'Enter your full name'),
-  email: z.string().email('Enter a valid email'),
-  subject: z.string().min(3, 'Enter a subject'),
-  message: z.string().min(10, 'Write a short message'),
+  name: z.string().trim().min(2, 'Enter your full name').max(100, 'Name cannot exceed 100 characters'),
+  email: z.string().trim().min(1, 'Enter your email address').email('Enter a valid email address'),
+  subject: z.string().trim().min(3, 'Enter a subject of at least 3 characters').max(120, 'Subject cannot exceed 120 characters'),
+  message: z.string().trim().min(10, 'Write a message of at least 10 characters').max(2000, 'Message cannot exceed 2000 characters'),
   consent: z.boolean().refine((value) => value, 'Consent is required'),
 });
 
@@ -43,6 +43,7 @@ export function InquiryPage() {
     formState: { errors, isSubmitting },
   } = useForm<InquiryValues>({
     resolver: zodResolver(inquirySchema),
+    mode: 'onBlur',
     defaultValues: {
       name: '',
       email: '',
@@ -119,14 +120,6 @@ export function InquiryPage() {
               <p className="mt-2 text-sm text-muted">{topic.copy}</p>
             </motion.article>
           ))}
-          <div className="rounded-[24px] border border-line bg-olive/50 p-5">
-            <p className="text-sm font-semibold text-lime">What happens next</p>
-            <ol className="mt-3 grid gap-2 text-sm text-muted">
-              <li>1. Your inquiry is saved by the academy server.</li>
-              <li>2. The team reviews the subject and message.</li>
-              <li>3. A reply is sent to the email you provide.</li>
-            </ol>
-          </div>
         </motion.aside>
 
         <motion.div

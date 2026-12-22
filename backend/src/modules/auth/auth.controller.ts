@@ -1,7 +1,9 @@
 import { Request, Response } from 'express';
 import { AppError, sendError, sendSuccess } from '../../utils/apiResponse';
+import { isStrongPassword, PASSWORD_REQUIREMENT_MESSAGE } from '../../utils/password';
 import {
   acceptTeacherInvite,
+  changePassword,
   inviteTeacher,
   loginUser,
   previewTeacherInvite,
@@ -25,13 +27,8 @@ export async function register(req: Request, res: Response): Promise<Response> {
       return sendError(res, 400, 'A valid email address is required', 'VALIDATION_ERROR');
     }
 
-    if (!password || typeof password !== 'string' || password.length < 6) {
-      return sendError(
-        res,
-        400,
-        'Password is required and must be at least 6 characters',
-        'VALIDATION_ERROR'
-      );
+    if (!password || typeof password !== 'string' || !isStrongPassword(password)) {
+      return sendError(res, 400, PASSWORD_REQUIREMENT_MESSAGE, 'VALIDATION_ERROR');
     }
 
     // Never honor a client-supplied role field — public registration is always student
@@ -134,13 +131,8 @@ export async function acceptTeacherInviteHandler(req: Request, res: Response): P
     if (!email || typeof email !== 'string' || !/^\S+@\S+\.\S+$/.test(email.trim())) {
       return sendError(res, 400, 'A valid email address is required', 'VALIDATION_ERROR');
     }
-    if (!password || typeof password !== 'string' || password.length < 8) {
-      return sendError(
-        res,
-        400,
-        'Password is required and must be at least 8 characters',
-        'VALIDATION_ERROR'
-      );
+    if (!password || typeof password !== 'string' || !isStrongPassword(password)) {
+      return sendError(res, 400, PASSWORD_REQUIREMENT_MESSAGE, 'VALIDATION_ERROR');
     }
 
     const result = await acceptTeacherInvite({ token, password, name, email });
@@ -150,6 +142,28 @@ export async function acceptTeacherInviteHandler(req: Request, res: Response): P
       return sendError(res, error.statusCode, error.message, error.code);
     }
     console.error('[auth.acceptTeacherInvite] Unexpected error:', error);
+    return sendError(res, 500, 'Internal server error', 'INTERNAL_SERVER_ERROR');
+  }
+}
+
+export async function changePasswordHandler(req: Request, res: Response): Promise<Response> {
+  try {
+    const { currentPassword, newPassword } = req.body ?? {};
+    if (!req.user) {
+      return sendError(res, 401, 'Authentication required', 'AUTH_REQUIRED');
+    }
+    if (!currentPassword || typeof currentPassword !== 'string') {
+      return sendError(res, 400, 'Current password is required', 'VALIDATION_ERROR');
+    }
+    if (!newPassword || typeof newPassword !== 'string' || !isStrongPassword(newPassword)) {
+      return sendError(res, 400, PASSWORD_REQUIREMENT_MESSAGE, 'VALIDATION_ERROR');
+    }
+    return sendSuccess(res, 200, await changePassword(req.user.id, currentPassword, newPassword));
+  } catch (error) {
+    if (error instanceof AppError) {
+      return sendError(res, error.statusCode, error.message, error.code);
+    }
+    console.error('[auth.changePassword] Unexpected error:', error);
     return sendError(res, 500, 'Internal server error', 'INTERNAL_SERVER_ERROR');
   }
 }

@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { AppError, sendError, sendSuccess } from '../../../utils/apiResponse';
-import { rejectClientStudentId, requireAuthenticatedUser } from '../shared/requireAuth';
+import { optionalAuthenticatedUser, rejectClientStudentId } from '../shared/requireAuth';
 import { beginSse, endSse, writeSse } from '../shared/sse';
 import { adviseCourse, streamAdviseCourse } from './courseAdvisor.service';
 import { CourseAdvisorRequest } from './courseAdvisor.types';
@@ -8,7 +8,7 @@ import { CourseAdvisorRequest } from './courseAdvisor.types';
 export async function postCourseAdvisor(req: Request, res: Response): Promise<Response> {
   try {
     rejectClientStudentId(req.body);
-    const user = await requireAuthenticatedUser(req);
+    const user = await optionalAuthenticatedUser(req);
     const result = await adviseCourse(user, (req.body ?? {}) as CourseAdvisorRequest);
     return sendSuccess(res, 200, result);
   } catch (error) {
@@ -23,7 +23,7 @@ export async function postCourseAdvisor(req: Request, res: Response): Promise<Re
 export async function postCourseAdvisorStream(req: Request, res: Response): Promise<void> {
   try {
     rejectClientStudentId(req.body);
-    const user = await requireAuthenticatedUser(req);
+    const user = await optionalAuthenticatedUser(req);
     beginSse(res);
     const result = await streamAdviseCourse(user, (req.body ?? {}) as CourseAdvisorRequest, (text) => {
       writeSse(res, 'token', { text });

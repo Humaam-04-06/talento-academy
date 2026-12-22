@@ -4,7 +4,7 @@ import { PageHeader } from '@/components/dashboard/PageHeader';
 import { DataTable } from '@/components/ui/DataTable';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Select } from '@/components/ui/Select';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { TableSkeleton } from '@/components/ui/TableSkeleton';
 import { useAuth } from '@/features/authentication/AuthProvider';
 import { fetchMyTeacherStudents } from '@/services/teacherApi';
 
@@ -42,7 +42,7 @@ export function TeacherStudentsPage() {
           options={[{ label: 'All courses', value: '' }, ...courseOptions.map((title) => ({ label: title, value: title }))]}
         />
       </div>
-      {studentsQuery.isLoading ? <Skeleton className="h-40" /> : null}
+      {studentsQuery.isLoading ? <TableSkeleton /> : null}
       {studentsQuery.isError ? (
         <ErrorState
           title="Students could not be loaded"

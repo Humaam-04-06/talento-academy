@@ -7,23 +7,33 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
 import { useAuth } from '@/features/authentication/AuthProvider';
-import { ApiError } from '@/services/api';
+import { useToast } from '@/features/feedback/ToastProvider';
+import { errorMessage } from '@/utils/errors';
 import { evaluateMockInterview, startMockInterview } from '@/services/quizApi';
+import { compactErrors, hasErrors, validateLength } from '@/utils/validation';
 
 export function StudentMockInterviewPage() {
   const { token } = useAuth();
+  const toast = useToast();
   const [topic, setTopic] = useState('Junior web developer interview');
   const [difficulty, setDifficulty] = useState('beginner');
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>();
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [answerErrors, setAnswerErrors] = useState<Record<string, string>>({});
 
   const startMutation = useMutation({
     mutationFn: () => startMockInterview({ topic, difficulty, questionCount: 4 }, token),
     onSuccess: () => {
       setAnswers({});
       setFormError(undefined);
+      toast.success('Interview started', 'Answer each question, then submit for evaluation.');
     },
-    onError: (error) => setFormError(error instanceof ApiError ? error.message : 'Interview questions could not be generated.'),
+    onError: (error) => {
+      const message = errorMessage(error, 'Interview questions could not be generated.');
+      setFormError(message);
+      toast.error('Interview could not be started', message);
+    },
   });
 
   const evaluateMutation = useMutation({
@@ -38,7 +48,14 @@ export function StudentMockInterviewPage() {
         },
         token
       ),
-    onError: (error) => setFormError(error instanceof ApiError ? error.message : 'Interview answers could not be evaluated.'),
+    onSuccess: () => {
+      toast.success('Interview evaluated', 'Review the feedback for each answer.');
+    },
+    onError: (error) => {
+      const message = errorMessage(error, 'Interview answers could not be evaluated.');
+      setFormError(message);
+      toast.error('Interview could not be evaluated', message);
+    },
   });
 
   return (
@@ -52,11 +69,16 @@ export function StudentMockInterviewPage() {
         className="grid gap-4 rounded-[28px] border border-line bg-charcoal p-5 md:grid-cols-[1fr_180px_auto]"
         onSubmit={(event) => {
           event.preventDefault();
+          const errors = compactErrors({
+            topic: validateLength(topic, 3, 120, 'Enter a role or topic of at least 3 characters.', 'Topic cannot exceed 120 characters.'),
+          });
+          setFieldErrors(errors as Record<string, string>);
+          if (hasErrors(errors)) return;
           evaluateMutation.reset();
           startMutation.mutate();
         }}
       >
-        <Input label="Role or topic" value={topic} onChange={(event) => setTopic(event.target.value)} />
+        <Input label="Role or topic" value={topic} error={fieldErrors.topic} onChange={(event) => setTopic(event.target.value)} />
         <Select
           label="Difficulty"
           value={difficulty}
@@ -81,10 +103,36 @@ export function StudentMockInterviewPage() {
               key={question.questionId}
               label={`Question ${index + 1}: ${question.prompt}`}
               value={answers[question.questionId] ?? ''}
-              onChange={(event) => setAnswers((current) => ({ ...current, [question.questionId]: event.target.value }))}
+              error={answerErrors[question.questionId]}
+              onChange={(event) => {
+                setAnswers((current) => ({ ...current, [question.questionId]: event.target.value }));
+                setAnswerErrors((current) => ({ ...current, [question.questionId]: '' }));
+              }}
             />
           ))}
-          <Button loading={evaluateMutation.isPending} onClick={() => evaluateMutation.mutate()}>
+          <Button
+            loading={evaluateMutation.isPending}
+            onClick={() => {
+              const nextErrors: Record<string, string> = {};
+              for (const question of startMutation.data?.questions ?? []) {
+                const error = validateLength(
+                  answers[question.questionId] ?? '',
+                  10,
+                  2000,
+                  'Enter an answer of at least 10 characters.',
+                  'Answer cannot exceed 2000 characters.'
+                );
+                if (error) nextErrors[question.questionId] = error;
+              }
+              setAnswerErrors(nextErrors);
+              if (Object.keys(nextErrors).length > 0) {
+                setFormError('Complete every interview answer before submitting.');
+                return;
+              }
+              setFormError(undefined);
+              evaluateMutation.mutate();
+            }}
+          >
             Submit answers
           </Button>
         </div>

@@ -1,7 +1,9 @@
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Input } from '@/components/ui/Input';
 import { PasswordField } from '@/components/ui/PasswordField';
+import { PasswordChecklist } from '@/features/authentication/PasswordChecklist';
 import type { AdmissionFormValues } from '@/features/admissions/types';
+import { PASSWORD_HINT } from '@/utils/validation';
 
 interface AccountStepProps {
   values: AdmissionFormValues;
@@ -17,9 +19,10 @@ export function AccountStep({ values, errors, onChange }: AccountStepProps) {
         label="Password"
         value={values.password}
         error={errors.password}
-        hint="Use at least 6 characters."
+        hint={PASSWORD_HINT}
         onChange={(event) => onChange({ password: event.target.value })}
       />
+      <PasswordChecklist password={values.password} />
       <PasswordField
         label="Confirm password"
         value={values.confirmPassword}

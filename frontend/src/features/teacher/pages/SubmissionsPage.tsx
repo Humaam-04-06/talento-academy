@@ -9,15 +9,19 @@ import { FormError } from '@/components/ui/FormError';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { TableSkeleton } from '@/components/ui/TableSkeleton';
 import { Textarea } from '@/components/ui/Textarea';
 import { useAuth } from '@/features/authentication/AuthProvider';
+import { useToast } from '@/features/feedback/ToastProvider';
 import { ApiError } from '@/services/api';
+import { errorMessage } from '@/utils/errors';
 import { fetchAssignments, fetchSubmissions, gradeSubmission, recordId, type SubmissionRecord } from '@/services/assignmentApi';
 import { formatDateTime } from '@/utils/datetime';
+import { compactErrors, hasErrors, validateLength, validateScore } from '@/utils/validation';
 
 export function TeacherSubmissionsPage() {
   const { token } = useAuth();
+  const toast = useToast();
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const assignmentId = params.get('assignmentId') ?? '';
@@ -25,6 +29,7 @@ export function TeacherSubmissionsPage() {
   const [score, setScore] = useState('');
   const [feedback, setFeedback] = useState('');
   const [formError, setFormError] = useState<string>();
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const assignmentsQuery = useQuery({ queryKey: ['teacher-assignments'], queryFn: () => fetchAssignments(token) });
   const submissionsQuery = useQuery({
@@ -44,10 +49,15 @@ export function TeacherSubmissionsPage() {
     },
     onSuccess: async () => {
       setFormError(undefined);
+      toast.success('Grade saved', 'The student submission was graded.');
       await queryClient.invalidateQueries({ queryKey: ['teacher-submissions', assignmentId] });
       setSelected(null);
     },
-    onError: (error) => setFormError(error instanceof ApiError ? error.message : 'Grade could not be saved.'),
+    onError: (error) => {
+      const message = errorMessage(error, 'Grade could not be saved.');
+      setFormError(message);
+      toast.error('Grade could not be saved', message);
+    },
   });
 
   return (
@@ -72,7 +82,7 @@ export function TeacherSubmissionsPage() {
         <p className="text-sm text-muted">Choose an assignment to load student submissions.</p>
       ) : (
         <>
-          {submissionsQuery.isLoading ? <Skeleton className="h-40" /> : null}
+          {submissionsQuery.isLoading ? <TableSkeleton /> : null}
           {submissionsQuery.isError ? (
             <ErrorState
               title="Submissions could not be loaded"
@@ -140,11 +150,17 @@ export function TeacherSubmissionsPage() {
               className="grid gap-4"
               onSubmit={(event) => {
                 event.preventDefault();
+                const errors = compactErrors({
+                  score: validateScore(score),
+                  feedback: validateLength(feedback, 5, 2000, 'Enter feedback of at least 5 characters.', 'Feedback cannot exceed 2000 characters.'),
+                });
+                setFieldErrors(errors as Record<string, string>);
+                if (hasErrors(errors)) return;
                 gradeMutation.mutate();
               }}
             >
-              <Input label="Score (0-100)" value={score} onChange={(event) => setScore(event.target.value)} />
-              <Textarea label="Feedback" value={feedback} onChange={(event) => setFeedback(event.target.value)} />
+              <Input label="Score (0-100)" value={score} error={fieldErrors.score} onChange={(event) => setScore(event.target.value)} />
+              <Textarea label="Feedback" value={feedback} error={fieldErrors.feedback} onChange={(event) => setFeedback(event.target.value)} />
               <FormError message={formError} />
               <Button type="submit" loading={gradeMutation.isPending}>
                 Save grade

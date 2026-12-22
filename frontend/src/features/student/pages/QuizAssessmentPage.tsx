@@ -10,7 +10,9 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuth } from '@/features/authentication/AuthProvider';
-import { ApiError } from '@/services/api';
+import { useToast } from '@/features/feedback/ToastProvider';
+import { errorMessage } from '@/utils/errors';
+import { validateLength } from '@/utils/validation';
 import { liveQueryOptions } from '@/utils/liveQuery';
 import {
   fetchQuiz,
@@ -47,6 +49,7 @@ async function enterFullscreen(node: HTMLElement | null) {
 
 export function StudentQuizAssessmentPage() {
   const { token } = useAuth();
+  const toast = useToast();
   const queryClient = useQueryClient();
   const overlayRef = useRef<HTMLDivElement>(null);
   const [activeQuizId, setActiveQuizId] = useState<string>();
@@ -89,8 +92,13 @@ export function StudentQuizAssessmentPage() {
       setFormError(undefined);
       void queryClient.invalidateQueries({ queryKey: ['student-quizzes'] });
       void queryClient.invalidateQueries({ queryKey: ['student-quiz', activeQuizId] });
+      toast.success('Quiz started', 'Stay on this screen until you submit.');
     },
-    onError: (error) => setFormError(error instanceof ApiError ? error.message : 'Quiz could not be started.'),
+    onError: (error) => {
+      const message = errorMessage(error, 'Quiz could not be started.');
+      setFormError(message);
+      toast.error('Quiz could not be started', message);
+    },
   });
 
   const submitMutation = useMutation({
@@ -110,13 +118,23 @@ export function StudentQuizAssessmentPage() {
       if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
       await queryClient.invalidateQueries({ queryKey: ['student-quizzes'] });
       await queryClient.invalidateQueries({ queryKey: ['student-quiz', activeQuizId] });
+      toast.success('Quiz submitted', 'Your answers were recorded.');
     },
-    onError: (error) => setFormError(error instanceof ApiError ? error.message : 'Quiz could not be submitted.'),
+    onError: (error) => {
+      const message = errorMessage(error, 'Quiz could not be submitted.');
+      setFormError(message);
+      toast.error('Quiz could not be submitted', message);
+    },
   });
 
   const practiceMutation = useMutation({
     mutationFn: () => generatePracticeAssessment({ topic: practiceTopic, difficulty: practiceDifficulty, questionCount: 5 }, token),
-    onError: (error) => setFormError(error instanceof ApiError ? error.message : 'Practice quiz could not be generated.'),
+    onSuccess: () => toast.success('Practice quiz ready', 'Answer the questions and submit when you finish.'),
+    onError: (error) => {
+      const message = errorMessage(error, 'Practice quiz could not be generated.');
+      setFormError(message);
+      toast.error('Practice quiz could not be generated', message);
+    },
   });
 
   const practiceSubmit = useMutation({
@@ -131,7 +149,12 @@ export function StudentQuizAssessmentPage() {
         },
         token
       ),
-    onError: (error) => setFormError(error instanceof ApiError ? error.message : 'Practice quiz could not be submitted.'),
+    onSuccess: () => toast.success('Practice quiz submitted', 'Your practice result is ready.'),
+    onError: (error) => {
+      const message = errorMessage(error, 'Practice quiz could not be submitted.');
+      setFormError(message);
+      toast.error('Practice quiz could not be submitted', message);
+    },
   });
 
   const courseTitle = (quiz: QuizRecord) => (typeof quiz.course === 'object' ? quiz.course?.title : 'Course');
@@ -181,7 +204,9 @@ export function StudentQuizAssessmentPage() {
           setWarningOpen(true);
         }
       } catch (error) {
-        setFormError(error instanceof ApiError ? error.message : 'Quiz warning could not be recorded.');
+        const message = errorMessage(error, 'Quiz warning could not be recorded.');
+        setFormError(message);
+        toast.error('Quiz warning', message);
         warningLockRef.current = false;
       }
     };
@@ -402,13 +427,29 @@ export function StudentQuizAssessmentPage() {
           className="mt-4 grid gap-4 md:grid-cols-[1fr_180px_auto]"
           onSubmit={(event) => {
             event.preventDefault();
+            const topicError = validateLength(
+              practiceTopic,
+              3,
+              120,
+              'Enter a topic of at least 3 characters.',
+              'Topic cannot exceed 120 characters.'
+            );
+            if (topicError) {
+              setFormError(topicError);
+              return;
+            }
             setPracticeAnswers({});
             setFormError(undefined);
             practiceSubmit.reset();
             practiceMutation.mutate();
           }}
         >
-          <Input label="Topic" value={practiceTopic} onChange={(event) => setPracticeTopic(event.target.value)} />
+          <Input
+            label="Topic"
+            value={practiceTopic}
+            error={formError && formError.includes('topic') ? formError : undefined}
+            onChange={(event) => setPracticeTopic(event.target.value)}
+          />
           <Select
             label="Difficulty"
             value={practiceDifficulty}
@@ -447,7 +488,18 @@ export function StudentQuizAssessmentPage() {
                 </div>
               </fieldset>
             ))}
-            <Button loading={practiceSubmit.isPending} onClick={() => practiceSubmit.mutate()}>
+            <Button
+              loading={practiceSubmit.isPending}
+              onClick={() => {
+                const unanswered = practiceMutation.data?.questions.find((question) => !practiceAnswers[question.questionId]);
+                if (unanswered) {
+                  setFormError('Answer every practice question before submitting.');
+                  return;
+                }
+                setFormError(undefined);
+                practiceSubmit.mutate();
+              }}
+            >
               Submit practice quiz
             </Button>
             {practiceSubmit.data ? (

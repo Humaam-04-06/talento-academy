@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, ClipboardList, Layers3, Users } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/dashboard/PageHeader';
 import { StatCard } from '@/components/dashboard/StatCard';
 import { DataTable } from '@/components/ui/DataTable';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { Input } from '@/components/ui/Input';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuth } from '@/features/authentication/AuthProvider';
 import { fetchAssignments } from '@/services/assignmentApi';
@@ -26,10 +28,19 @@ export function TeacherDashboardPage() {
     enabled: Boolean(token),
     ...liveQueryOptions,
   });
+  const [studentSearch, setStudentSearch] = useState('');
   const loading = coursesQuery.isLoading || batchesQuery.isLoading || studentsQuery.isLoading || assignmentsQuery.isLoading;
   const failed = coursesQuery.isError || batchesQuery.isError || studentsQuery.isError || assignmentsQuery.isError;
   const upcomingAssignments = (assignmentsQuery.data ?? []).slice(0, 5);
   const activeBatches = (batchesQuery.data ?? []).filter((batch) => batch.status === 'STARTED' || batch.status === 'ACTIVE' || batch.status === 'UNDER_REGISTRATION' || batch.status === 'UPCOMING');
+  const filteredResults = useMemo(() => {
+    const query = studentSearch.trim().toLowerCase();
+    const results = resultsQuery.data ?? [];
+    const matched = query
+      ? results.filter((result) => `${result.studentName} ${result.studentEmail}`.toLowerCase().includes(query))
+      : results;
+    return query ? matched : matched.slice(0, 8);
+  }, [resultsQuery.data, studentSearch]);
 
   return (
     <div>
@@ -38,7 +49,14 @@ export function TeacherDashboardPage() {
         title={`Welcome${user ? `, ${user.name}` : ''}`}
         description="Assigned courses, batches, students, and assignments are summarized from live academy records."
       />
-      {loading ? <Skeleton className="h-40" /> : null}
+      {loading ? (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <Skeleton className="h-36" />
+          <Skeleton className="h-36" />
+          <Skeleton className="h-36" />
+          <Skeleton className="h-36" />
+        </div>
+      ) : null}
       {failed ? (
         <ErrorState
           title="Teaching records unavailable"
@@ -74,14 +92,26 @@ export function TeacherDashboardPage() {
                 Manage quizzes
               </Link>
             </div>
+            <div className="mb-4 max-w-sm">
+              <Input
+                label="Search student"
+                value={studentSearch}
+                onChange={(event) => setStudentSearch(event.target.value)}
+                placeholder="Search by student name or email"
+              />
+            </div>
             {resultsQuery.isError ? <p className="text-sm text-muted">Quiz results appear after the academy server responds.</p> : null}
             {resultsQuery.isLoading ? <Skeleton className="h-32" /> : null}
             {resultsQuery.data ? (
               <DataTable
-                rows={resultsQuery.data.slice(0, 8)}
+                rows={filteredResults}
                 rowKey={(row: TeacherQuizResult) => row.id}
-                emptyTitle="No quiz results yet"
-                emptyDescription="Scores appear here after a student completes one of your published quizzes."
+                emptyTitle={studentSearch.trim() ? 'No matching students' : 'No quiz results yet'}
+                emptyDescription={
+                  studentSearch.trim()
+                    ? 'Try another student name or email.'
+                    : 'Scores appear here after a student completes one of your published quizzes.'
+                }
                 columns={[
                   { key: 'student', header: 'Student', render: (row) => <span className="font-semibold">{row.studentName}</span> },
                   { key: 'quiz', header: 'Quiz', render: (row) => row.quizTitle },

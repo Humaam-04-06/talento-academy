@@ -9,7 +9,7 @@ export function PublicFaqPage() {
       endpoint="/api/ai/public-faq"
       promptLabel="What would you like to know?"
       placeholder="How do I apply for a published course?"
-      minLength={4}
+      minLength={1}
     />
   );
 }

@@ -193,8 +193,16 @@ export function validateSubmitAdmissionBody(
     typeof record.confirmPassword === 'string' ? record.confirmPassword : '';
   const consent = record.consent === true;
 
-  if (password.length < 6) {
-    return { error: 'password is required and must be at least 6 characters' };
+  if (
+    password.length < 8 ||
+    !/[A-Z]/.test(password) ||
+    !/[a-z]/.test(password) ||
+    !/\d/.test(password)
+  ) {
+    return {
+      error:
+        'password must be at least 8 characters and include an uppercase letter, a lowercase letter, and a number',
+    };
   }
   if (!confirmPassword || confirmPassword !== password) {
     return { error: 'confirmPassword is required and must match password' };

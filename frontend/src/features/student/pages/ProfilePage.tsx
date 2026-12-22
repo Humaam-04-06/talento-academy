@@ -9,12 +9,15 @@ import { Input } from '@/components/ui/Input';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Textarea } from '@/components/ui/Textarea';
 import { useAuth } from '@/features/authentication/AuthProvider';
-import { ApiError } from '@/services/api';
+import { useToast } from '@/features/feedback/ToastProvider';
+import { errorMessage } from '@/utils/errors';
 import { fetchMyStudentProfile, updateMyStudentProfile } from '@/services/enrollmentApi';
 import { formatDate } from '@/utils/datetime';
+import { compactErrors, hasErrors, validateLength, validateName, validatePhone } from '@/utils/validation';
 
 export function StudentProfilePage() {
   const { token } = useAuth();
+  const toast = useToast();
   const queryClient = useQueryClient();
   const profileQuery = useQuery({
     queryKey: ['student-profile'],
@@ -26,6 +29,7 @@ export function StudentProfilePage() {
   const [mobile, setMobile] = useState('');
   const [profilePhoto, setProfilePhoto] = useState('');
   const [formError, setFormError] = useState<string>();
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -52,9 +56,14 @@ export function StudentProfilePage() {
     onSuccess: async () => {
       setSaved(true);
       setFormError(undefined);
+      toast.success('Profile saved', 'Your student profile was updated.');
       await queryClient.invalidateQueries({ queryKey: ['student-profile'] });
     },
-    onError: (error) => setFormError(error instanceof ApiError ? error.message : 'Profile could not be saved.'),
+    onError: (error) => {
+      const message = errorMessage(error, 'Profile could not be saved.');
+      setFormError(message);
+      toast.error('Profile could not be saved', message);
+    },
   });
 
   if (profileQuery.isLoading) return <Skeleton className="h-40" />;
@@ -92,13 +101,21 @@ export function StudentProfilePage() {
           className="grid gap-4 rounded-[28px] border border-line bg-charcoal p-6"
           onSubmit={(event) => {
             event.preventDefault();
+            const errors = compactErrors({
+              name: validateName(name),
+              mobile: validatePhone(mobile),
+              city: city.trim() ? validateLength(city, 2, 80, 'Enter a valid city.', 'City cannot exceed 80 characters.') : undefined,
+              bio: bio.trim() ? validateLength(bio, 10, 1000, 'Bio must be at least 10 characters.', 'Bio cannot exceed 1000 characters.') : undefined,
+            });
+            setFieldErrors(errors as Record<string, string>);
+            if (hasErrors(errors)) return;
             saveMutation.mutate();
           }}
         >
-          <Input label="Full name" value={name} onChange={(event) => setName(event.target.value)} />
-          <Input label="Mobile" value={mobile} onChange={(event) => setMobile(event.target.value)} />
-          <Input label="City" value={city} onChange={(event) => setCity(event.target.value)} />
-          <Textarea label="Bio" value={bio} onChange={(event) => setBio(event.target.value)} />
+          <Input label="Full name" value={name} error={fieldErrors.name} onChange={(event) => setName(event.target.value)} />
+          <Input label="Mobile" value={mobile} error={fieldErrors.mobile} onChange={(event) => setMobile(event.target.value)} />
+          <Input label="City" value={city} error={fieldErrors.city} onChange={(event) => setCity(event.target.value)} />
+          <Textarea label="Bio" value={bio} error={fieldErrors.bio} onChange={(event) => setBio(event.target.value)} />
           <FormError message={formError} />
           {saved ? <p className="text-sm text-mint">Profile saved.</p> : null}
           <Button type="submit" loading={saveMutation.isPending}>

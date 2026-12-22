@@ -13,6 +13,7 @@ import learningPathRoutes from '../modules/learning-path/learningPath.routes';
 import studentsRouter from '../modules/students/student.routes';
 import mentorsRoutes from '../modules/mentors/mentors.routes';
 import quizRoutes from '../modules/quizzes/quiz.routes';
+import settingsRoutes from '../modules/settings/settings.routes';
 import teacherRoutes from '../modules/teachers/teacher.routes';
 import workshopsRoutes from '../modules/workshops/workshops.routes';
 
@@ -34,6 +35,7 @@ apiRouter.use('/mentors', mentorsRoutes);
 apiRouter.use('/ai', aiRoutes);
 apiRouter.use('/learning-path', learningPathRoutes);
 apiRouter.use('/quizzes', quizRoutes);
+apiRouter.use('/settings', settingsRoutes);
 
 export {
   aiRoutes,

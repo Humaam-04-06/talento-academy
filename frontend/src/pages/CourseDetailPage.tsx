@@ -102,31 +102,17 @@ export function CourseDetailPage() {
           <section className="rounded-[28px] border border-line bg-charcoal p-6">
             <h2 className="font-display text-2xl">Public curriculum</h2>
             {publicCurriculum.length > 0 ? (
-              <ol className="mt-4 grid gap-4 text-muted">
+              <ol className="mt-4 grid gap-3 text-muted">
                 {publicCurriculum.map((module) => (
                   <li key={`${module.order}-${module.title}`}>
                     <p className="font-semibold text-warm">
                       {module.order}. {module.title}
                     </p>
-                    {module.topics && module.topics.length > 0 ? (
-                      <ul className="mt-2 grid gap-1 pl-4">
-                        {module.topics.map((topic) => (
-                          <li key={`${topic.order}-${topic.title}`}>
-                            {topic.title}
-                            {topic.lessons && topic.lessons.length > 0
-                              ? ` · ${topic.lessons.map((lesson) => lesson.title).join(', ')}`
-                              : ''}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
                   </li>
                 ))}
               </ol>
             ) : (
-              <p className="mt-3 text-muted">
-                Public modules will appear here after Admin marks curriculum sections as public.
-              </p>
+              <p className="mt-3 text-muted">Modules will appear here after Admin adds them to this course.</p>
             )}
           </section>
         </div>

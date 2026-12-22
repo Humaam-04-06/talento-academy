@@ -14,7 +14,7 @@ import { ApiError } from '@/services/api';
 import { cn } from '@/utils/cn';
 
 const loginSchema = z.object({
-  email: z.string().email('Enter a valid email'),
+  email: z.string().trim().min(1, 'Enter your email address').email('Enter a valid email address'),
   password: z.string().min(1, 'Enter your password'),
   remember: z.boolean(),
 });
@@ -32,6 +32,7 @@ export function LoginForm() {
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
+    mode: 'onBlur',
     defaultValues: { email: '', password: '', remember: true },
   });
 

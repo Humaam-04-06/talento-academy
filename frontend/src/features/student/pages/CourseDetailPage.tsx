@@ -7,7 +7,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuth } from '@/features/authentication/AuthProvider';
 import { fetchMyStudentCourse } from '@/services/enrollmentApi';
 import { formatClassDays } from '@/data/classDays';
-import { formatDate } from '@/utils/datetime';
+import { formatDate, formatDateTime } from '@/utils/datetime';
 import { batchStatusLabel, studentCourseStatusLabel } from '@/utils/statusLabels';
 
 export function StudentCourseDetailPage() {
@@ -32,7 +32,7 @@ export function StudentCourseDetailPage() {
     );
   }
 
-  const { course, enrollment, application, modules = [], lessons = [], materials = [] } = courseQuery.data;
+  const { course, enrollment, application, modules = [] } = courseQuery.data;
   const batch = enrollment && typeof enrollment.batch === 'object' ? enrollment.batch : undefined;
   const status = enrollment?.status ?? application?.status ?? 'PENDING';
 
@@ -60,7 +60,7 @@ export function StudentCourseDetailPage() {
             <div>Duration: {course.duration ?? '—'}</div>
             <div>Batch: {batch?.name ?? 'Not assigned yet'}</div>
             <div>Batch status: {batchStatusLabel(batch?.status)}</div>
-            <div>Start: {formatDate(batch?.schedule?.startDate)}</div>
+            <div>Start: {formatDateTime(batch?.schedule?.startDate)}</div>
             <div>End: {formatDate(batch?.schedule?.endDate)}</div>
             <div>Class time: {batch?.schedule?.timeSlot || '—'}</div>
             <div>Class days: {formatClassDays(batch?.schedule?.days)}</div>
@@ -79,30 +79,14 @@ export function StudentCourseDetailPage() {
       <section className="mt-4 rounded-[28px] border border-line bg-charcoal p-6">
         <h2 className="font-display text-2xl">Curriculum</h2>
         <div className="mt-4 grid gap-4">
-          {modules.length === 0 ? <p className="text-sm text-muted">Curriculum has not been published yet.</p> : null}
-          {modules.map((module) => {
-            const moduleLessons = lessons.filter((lesson) => String(lesson.module) === String(module._id));
-            return (
-              <article key={module._id ?? module.title} className="rounded-2xl border border-line p-4">
-                <h3 className="font-semibold">{module.title}</h3>
-                {module.description ? <p className="mt-2 text-sm text-muted">{module.description}</p> : null}
-                <ul className="mt-3 grid gap-2 text-sm text-muted">
-                  {moduleLessons.map((lesson) => (
-                    <li key={lesson._id ?? lesson.title}>
-                      {lesson.title}
-                      {materials
-                        .filter((material) => String(material.lesson) === String(lesson._id))
-                        .map((material) => (
-                          <a key={material._id ?? material.url} href={material.url} className="ml-2 text-lime" target="_blank" rel="noreferrer">
-                            {material.title}
-                          </a>
-                        ))}
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            );
-          })}
+          {modules.length === 0 ? <p className="text-sm text-muted">Curriculum modules will appear here after Admin adds them.</p> : null}
+          {modules.map((module, index) => (
+            <article key={module._id ?? module.title} className="rounded-2xl border border-line p-4">
+              <h3 className="font-semibold">
+                {index + 1}. {module.title}
+              </h3>
+            </article>
+          ))}
         </div>
       </section>
     </div>

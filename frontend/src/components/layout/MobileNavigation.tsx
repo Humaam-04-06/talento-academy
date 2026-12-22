@@ -132,13 +132,15 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
                   >
                     My Profile
                   </NavLink>
-                  <NavLink
-                    to={settingsPathForRole(user.role)}
-                    onClick={onClose}
-                    className="inline-flex h-12 items-center justify-center rounded-full border border-line font-semibold text-warm"
-                  >
-                    Account Settings
-                  </NavLink>
+                  {user.role !== 'student' ? (
+                    <NavLink
+                      to={settingsPathForRole(user.role)}
+                      onClick={onClose}
+                      className="inline-flex h-12 items-center justify-center rounded-full border border-line font-semibold text-warm"
+                    >
+                      Account Settings
+                    </NavLink>
+                  ) : null}
                   <Button variant="outline" onClick={logout}>
                     Logout
                   </Button>

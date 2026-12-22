@@ -37,7 +37,10 @@ export interface TeacherQuizResult {
   id: string;
   quizId: string;
   quizTitle: string;
+  courseId?: string;
   courseTitle: string;
+  batchId?: string;
+  batchName?: string;
   studentName: string;
   studentEmail: string;
   score: number;

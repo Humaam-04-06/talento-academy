@@ -1,9 +1,10 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Compass, MessageCircleQuestion, MessagesSquare, ClipboardCheck, BookOpenCheck, type LucideIcon } from 'lucide-react';
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AutoAdvanceProgress } from '@/components/ui/AutoAdvanceProgress';
 import { Container } from '@/components/ui/Container';
 import { SectionHeading } from '@/components/ui/SectionHeading';
+import { useAutoAdvance } from '@/hooks/useAutoAdvance';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { cn } from '@/utils/cn';
 import { transitionBase } from '@/utils/motion';
@@ -79,8 +80,8 @@ const featurePreviews: FeaturePreview[] = [
 ];
 
 export function AiShowcaseSection() {
-  const [active, setActive] = useState(0);
   const reduced = usePrefersReducedMotion();
+  const { index: active, progress, setIndex: setActive } = useAutoAdvance(featurePreviews.length, reduced);
   const feature = featurePreviews[active];
   const Icon = feature.icon;
 
@@ -111,7 +112,7 @@ export function AiShowcaseSection() {
               </button>
             ))}
           </div>
-          <div className="rounded-[32px] border border-line bg-charcoal p-6 md:p-8">
+          <div className="relative overflow-hidden rounded-[32px] border border-line bg-charcoal p-6 md:p-8">
             <AnimatePresence mode="wait">
               <motion.div
                 key={feature.label}
@@ -150,6 +151,7 @@ export function AiShowcaseSection() {
                 </Link>
               </motion.div>
             </AnimatePresence>
+            <AutoAdvanceProgress progress={progress} reduced={reduced} />
           </div>
         </div>
       </Container>

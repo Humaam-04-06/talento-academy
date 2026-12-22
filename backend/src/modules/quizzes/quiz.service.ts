@@ -655,19 +655,34 @@ export async function listTeacherQuizResults(teacherId: string) {
   const quizById = new Map(quizzes.map((quiz) => [quiz._id.toString(), quiz]));
   const results = await QuizResult.find({ quiz: { $in: quizzes.map((quiz) => quiz._id) } })
     .sort({ createdAt: -1 })
-    .limit(40);
+    .limit(200);
   const students = await User.find({ _id: { $in: results.map((result) => result.student) } }).select('name email');
   const studentById = new Map(students.map((student) => [student._id.toString(), student]));
+  const enrollments = await Enrollment.find({
+    student: { $in: results.map((result) => result.student) },
+    status: { $in: ['ACTIVE', 'COMPLETED'] },
+  })
+    .populate('batch', 'name')
+    .lean();
 
   return results.map((result) => {
     const quiz = quizById.get(result.quiz.toString());
     const student = studentById.get(result.student.toString());
     const course = quiz?.course;
+    const courseId =
+      course && typeof course === 'object' && '_id' in course ? String(course._id) : quiz?.course ? String(quiz.course) : '';
+    const enrollment = enrollments.find(
+      (item) => String(item.student) === String(result.student) && String(item.course) === courseId
+    );
+    const batch = enrollment?.batch;
     return {
       id: result._id.toString(),
       quizId: result.quiz.toString(),
       quizTitle: quiz?.title ?? 'Quiz',
+      courseId,
       courseTitle: course && typeof course === 'object' && 'title' in course ? String(course.title ?? 'Course') : 'Course',
+      batchId: batch && typeof batch === 'object' && '_id' in batch ? String(batch._id) : batch ? String(batch) : '',
+      batchName: batch && typeof batch === 'object' && 'name' in batch ? String(batch.name ?? '') : '',
       studentName: student?.name ?? 'Student',
       studentEmail: student?.email ?? '',
       score: result.score,

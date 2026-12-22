@@ -3,6 +3,25 @@ import { Course } from '../models/Course.model';
 
 const CANCELLED: BatchStatus[] = ['CANCELLED'];
 
+export function parseCalendarDate(value?: string | Date | null): Date | undefined {
+  if (!value) return undefined;
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? undefined : value;
+  }
+
+  const text = String(value).trim();
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(text);
+  if (match) {
+    const hours = match[4] !== undefined ? Number(match[4]) : 12;
+    const minutes = match[5] !== undefined ? Number(match[5]) : 0;
+    const seconds = match[6] !== undefined ? Number(match[6]) : 0;
+    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), hours, minutes, seconds, 0);
+  }
+
+  const parsed = new Date(text);
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+}
+
 function startOfDay(value: Date): Date {
   return new Date(value.getFullYear(), value.getMonth(), value.getDate());
 }
@@ -10,8 +29,13 @@ function startOfDay(value: Date): Date {
 export function admissionDeadlineFromStart(startDate: Date): Date {
   const deadline = startOfDay(startDate);
   deadline.setDate(deadline.getDate() - 1);
-  deadline.setHours(23, 59, 59, 999);
+  deadline.setHours(12, 0, 0, 0);
   return deadline;
+}
+
+function isOnOrBeforeDeadline(deadline?: Date | null): boolean {
+  if (!deadline) return false;
+  return startOfDay(new Date()).getTime() <= startOfDay(deadline).getTime();
 }
 
 export function deriveBatchStatus(
@@ -38,7 +62,7 @@ export function deriveBatchStatus(
 
 export async function activateCourseFromBatch(courseId: string, startDate: Date): Promise<void> {
   const deadline = admissionDeadlineFromStart(startDate);
-  const admissionOpen = new Date().getTime() <= deadline.getTime();
+  const admissionOpen = isOnOrBeforeDeadline(deadline);
   await Course.updateOne(
     { _id: courseId, status: { $ne: 'ARCHIVED' } },
     {
@@ -54,7 +78,7 @@ export async function activateCourseFromBatch(courseId: string, startDate: Date)
 
 export async function refreshCourseAdmission(courseId: string): Promise<void> {
   const course = await Course.findById(courseId);
-  if (!course || course.status === 'ARCHIVED' || course.status === 'DRAFT') {
+  if (!course || course.status === 'ARCHIVED') {
     return;
   }
 
@@ -63,32 +87,39 @@ export async function refreshCourseAdmission(courseId: string): Promise<void> {
     status: { $ne: 'CANCELLED' },
   }).sort({ 'schedule.startDate': 1 });
 
-  const registering = batches.filter(
-    (batch) => batch.status === 'UNDER_REGISTRATION' || batch.status === 'UPCOMING'
-  );
-  if (registering.length > 0) {
-    const startDate = registering[0].schedule?.startDate;
-    if (startDate) {
-      await activateCourseFromBatch(String(course._id), startDate);
-      return;
-    }
+  if (batches.length === 0) {
+    return;
   }
 
-  if (batches.length > 0) {
-    await Course.updateOne(
-      { _id: course._id },
-      {
-        $set: {
-          isPublished: true,
-          admissionOpen: false,
-          status:
-            course.status === 'PUBLISHED' || course.status === 'CLOSED'
-              ? 'CLOSED'
-              : course.status,
-        },
-      }
-    );
+  const registering = batches.filter((batch) => {
+    const status = deriveBatchStatus(batch.schedule?.startDate, batch.schedule?.endDate, batch.status);
+    return status === 'UNDER_REGISTRATION' || status === 'UPCOMING';
+  });
+
+  const nextStart = registering
+    .map((batch) => batch.schedule?.startDate)
+    .filter((value): value is Date => Boolean(value))
+    .sort((a, b) => a.getTime() - b.getTime())[0];
+
+  if (nextStart) {
+    await activateCourseFromBatch(String(course._id), nextStart);
+    return;
   }
+
+  if (registering.length > 0) {
+    return;
+  }
+
+  await Course.updateOne(
+    { _id: course._id, status: { $ne: 'ARCHIVED' } },
+    {
+      $set: {
+        isPublished: true,
+        admissionOpen: false,
+        status: course.status === 'DRAFT' ? 'CLOSED' : course.status === 'PUBLISHED' || course.status === 'CLOSED' ? 'CLOSED' : course.status,
+      },
+    }
+  );
 }
 
 let lastLifecycleSync = 0;
@@ -128,11 +159,11 @@ export async function syncAcademyLifecycle(force = false): Promise<void> {
     await refreshCourseAdmission(courseId);
   }
 
-  const now = new Date();
+  const startOfToday = startOfDay(new Date());
   await Course.updateMany(
     {
       admissionOpen: true,
-      admissionDeadline: { $lt: now },
+      admissionDeadline: { $lt: startOfToday },
       status: { $ne: 'ARCHIVED' },
     },
     { $set: { admissionOpen: false, status: 'CLOSED' } }

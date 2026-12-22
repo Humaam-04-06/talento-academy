@@ -68,7 +68,16 @@ describe('Batches & Enrollments placement lifecycle and RBAC', () => {
       server.baseUrl,
       'POST',
       '/api/batches',
-      { courseId, name: `Cohort ${Date.now()}`, teacherIds: [teacherId], status: 'ACTIVE' },
+      {
+        courseId,
+        name: `Cohort ${Date.now()}`,
+        teacherIds: [teacherId],
+        status: 'ACTIVE',
+        startDate: '2027-03-01',
+        endDate: '2027-06-01',
+        timeSlot: '6:00 PM - 8:00 PM',
+        days: ['Mon', 'Wed'],
+      },
       adminToken
     );
     assert.equal(batchRes.status, 201);

@@ -8,12 +8,13 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AutoAdvanceProgress } from '@/components/ui/AutoAdvanceProgress';
 import { Badge } from '@/components/ui/Badge';
 import { Container } from '@/components/ui/Container';
 import { Reveal } from '@/components/ui/Reveal';
 import { SectionHeading } from '@/components/ui/SectionHeading';
+import { useAutoAdvance } from '@/hooks/useAutoAdvance';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { fadeUp, transitionSlow } from '@/utils/motion';
 
@@ -130,10 +131,10 @@ const journey = [
 
 export function AboutPage() {
   const reduced = usePrefersReducedMotion();
-  const [offeringId, setOfferingId] = useState(offerings[0].id);
-  const [categoryId, setCategoryId] = useState(competitionCategories[0].id);
-  const offering = offerings.find((item) => item.id === offeringId) ?? offerings[0];
-  const category = competitionCategories.find((item) => item.id === categoryId) ?? competitionCategories[0];
+  const offeringAdvance = useAutoAdvance(offerings.length, reduced, 4600);
+  const categoryAdvance = useAutoAdvance(competitionCategories.length, reduced, 4800);
+  const offering = offerings[offeringAdvance.index] ?? offerings[0];
+  const category = competitionCategories[categoryAdvance.index] ?? competitionCategories[0];
   const OfferingIcon = offering.icon;
 
   return (
@@ -228,21 +229,22 @@ export function AboutPage() {
               description="Select a format to see how the academy uses it. Each option is part of the same online learning platform."
             />
           </Reveal>
+          <div>
           <div className="flex flex-wrap gap-2">
-            {offerings.map((item) => (
+            {offerings.map((item, index) => (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setOfferingId(item.id)}
+                onClick={() => offeringAdvance.setIndex(index)}
                 className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                  offeringId === item.id ? 'bg-lime text-matte' : 'border border-line text-muted hover:border-lime hover:text-lime'
+                  offeringAdvance.index === index ? 'bg-lime text-matte' : 'border border-line text-muted hover:border-lime hover:text-lime'
                 }`}
               >
                 {item.label}
               </button>
             ))}
           </div>
-          <div className="mt-6 overflow-hidden rounded-[32px] border border-line bg-charcoal p-6 md:p-8">
+          <div className="relative mt-6 overflow-hidden rounded-[32px] border border-line bg-charcoal p-6 md:p-8">
             <AnimatePresence mode="wait">
               <motion.div
                 key={offering.id}
@@ -267,6 +269,8 @@ export function AboutPage() {
                 </div>
               </motion.div>
             </AnimatePresence>
+            <AutoAdvanceProgress progress={offeringAdvance.progress} reduced={reduced} />
+          </div>
           </div>
         </Container>
       </section>
@@ -279,14 +283,16 @@ export function AboutPage() {
               title="Different categories, one place to compete."
               description="The academy runs competitions in different categories so students can practice a skill, submit work, and see how they stand."
             />
-            <div className="grid gap-2">
-              {competitionCategories.map((item) => (
+            <div className="grid gap-2" role="tablist" aria-label="Competition categories">
+              {competitionCategories.map((item, index) => (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setCategoryId(item.id)}
+                  role="tab"
+                  aria-selected={categoryAdvance.index === index}
+                  onClick={() => categoryAdvance.setIndex(index)}
                   className={`rounded-2xl border px-4 py-4 text-left transition ${
-                    categoryId === item.id ? 'border-lime bg-charcoal' : 'border-line bg-charcoal/40 hover:border-mint/40'
+                    categoryAdvance.index === index ? 'border-lime bg-charcoal' : 'border-line bg-charcoal/40 hover:border-mint/40'
                   }`}
                 >
                   <p className="font-semibold">{item.title}</p>
@@ -296,23 +302,34 @@ export function AboutPage() {
             </div>
           </Reveal>
           <Reveal delay={0.08}>
-            <div className="rounded-[32px] border border-line bg-charcoal p-8">
-              <Badge tone="mint">Selected category</Badge>
-              <h3 className="mt-5 font-display text-4xl">{category.title}</h3>
-              <p className="mt-4 max-w-xl text-lg text-muted">{category.copy}</p>
-              <p className="mt-5 text-warm">{category.focus}</p>
-              <div className="mt-6 grid gap-3">
-                {category.points.map((point, index) => (
-                  <div key={point} className="flex items-start gap-4 rounded-2xl border border-line bg-matte/40 px-4 py-4">
-                    <span className="font-display text-lime">0{index + 1}</span>
-                    <p>{point}</p>
+            <div className="relative overflow-hidden rounded-[32px] border border-line bg-charcoal p-8">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={category.id}
+                  initial={reduced ? false : { opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduced ? undefined : { opacity: 0, y: -12 }}
+                  transition={transitionSlow}
+                >
+                  <Badge tone="mint">Selected category</Badge>
+                  <h3 className="mt-5 font-display text-4xl">{category.title}</h3>
+                  <p className="mt-4 max-w-xl text-lg text-muted">{category.copy}</p>
+                  <p className="mt-5 text-warm">{category.focus}</p>
+                  <div className="mt-6 grid gap-3">
+                    {category.points.map((point, index) => (
+                      <div key={point} className="flex items-start gap-4 rounded-2xl border border-line bg-matte/40 px-4 py-4">
+                        <span className="font-display text-lime">0{index + 1}</span>
+                        <p>{point}</p>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-              <p className="mt-6 text-sm text-muted">{category.audience}</p>
-              <p className="mt-3 text-sm text-muted">
-                Competition details, schedules, and entry rules are shared when a category event is opened for students.
-              </p>
+                  <p className="mt-6 text-sm text-muted">{category.audience}</p>
+                  <p className="mt-3 text-sm text-muted">
+                    Competition details, schedules, and entry rules are shared when a category event is opened for students.
+                  </p>
+                </motion.div>
+              </AnimatePresence>
+              <AutoAdvanceProgress progress={categoryAdvance.progress} reduced={reduced} />
             </div>
           </Reveal>
         </Container>

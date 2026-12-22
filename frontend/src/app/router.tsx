@@ -22,8 +22,8 @@ import { StudentDashboardPage } from '@/features/student/pages/DashboardPage';
 import { StudentMockInterviewPage } from '@/features/student/pages/MockInterviewPage';
 import { StudentProfilePage } from '@/features/student/pages/ProfilePage';
 import { StudentQuizAssessmentPage } from '@/features/student/pages/QuizAssessmentPage';
+import { StudentAssignmentsPage } from '@/features/student/pages/AssignmentsPage';
 import { StudentCoursesPage } from '@/features/student/pages/SectionPages';
-import { StudentSettingsPage } from '@/features/student/pages/SettingsPage';
 import { TeacherLayout } from '@/features/teacher/layout/TeacherLayout';
 import { TeacherDashboardPage } from '@/features/teacher/pages/DashboardPage';
 import {
@@ -105,10 +105,11 @@ export const router = createBrowserRouter([
       { path: 'profile', element: <StudentProfilePage /> },
       { path: 'courses', element: <StudentCoursesPage /> },
       { path: 'courses/:courseId', element: <StudentCourseDetailPage /> },
+      { path: 'assignments', element: <StudentAssignmentsPage /> },
       { path: 'assistant', element: <AcademyAssistantPage /> },
       { path: 'quiz', element: <StudentQuizAssessmentPage /> },
       { path: 'mock-interview', element: <StudentMockInterviewPage /> },
-      { path: 'settings', element: <StudentSettingsPage /> },
+      { path: 'settings', element: <Navigate to="/student/dashboard" replace /> },
     ],
   },
   {

@@ -11,7 +11,7 @@ interface StatCardProps {
 
 export function StatCard({ label, value, hint, to, icon }: StatCardProps) {
   const content = (
-    <article className="rounded-[28px] border border-line bg-charcoal p-5 transition hover:border-lime/40">
+    <article className="rounded-[28px] border border-line bg-charcoal p-5 shadow-[0_12px_30px_rgba(0,0,0,0.16)] transition hover:-translate-y-0.5 hover:border-lime/40">
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm text-muted">{label}</p>
         {icon}

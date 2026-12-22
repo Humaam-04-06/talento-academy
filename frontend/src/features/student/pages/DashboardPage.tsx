@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, GraduationCap, UserRound } from 'lucide-react';
+import { BookOpen, FileText, GraduationCap, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/dashboard/PageHeader';
 import { StatCard } from '@/components/dashboard/StatCard';
@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuth } from '@/features/authentication/AuthProvider';
 import { fetchMyAdmissions } from '@/services/admissionApi';
 import { fetchMyEnrollments, fetchMyStudentProfile } from '@/services/enrollmentApi';
+import { fetchAssignments } from '@/services/assignmentApi';
 import { fetchQuizzes } from '@/services/quizApi';
 import { liveQueryOptions } from '@/utils/liveQuery';
 import { studentCourseStatusLabel } from '@/utils/statusLabels';
@@ -20,6 +21,12 @@ export function StudentDashboardPage() {
   const quizzesQuery = useQuery({
     queryKey: ['student-quizzes'],
     queryFn: () => fetchQuizzes(token),
+    enabled: Boolean(token),
+    ...liveQueryOptions,
+  });
+  const assignmentsQuery = useQuery({
+    queryKey: ['student-assignments'],
+    queryFn: () => fetchAssignments(token),
     enabled: Boolean(token),
     ...liveQueryOptions,
   });
@@ -37,7 +44,14 @@ export function StudentDashboardPage() {
         title={`Welcome${user ? `, ${user.name}` : ''}`}
         description="Your courses, profile, and learning progress load from the academy server."
       />
-      {loading ? <Skeleton className="h-40" /> : null}
+      {loading ? (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <Skeleton className="h-36" />
+          <Skeleton className="h-36" />
+          <Skeleton className="h-36" />
+          <Skeleton className="h-36" />
+        </div>
+      ) : null}
       {failed ? (
         <ErrorState
           title="Dashboard records unavailable"
@@ -51,12 +65,22 @@ export function StudentDashboardPage() {
       ) : null}
       {!loading && !failed ? (
         <>
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Active courses" value={active.length} to="/student/courses" icon={<BookOpen className="h-5 w-5 text-lime" />} />
             <StatCard label="Pending courses" value={pending.length} to="/student/courses" icon={<GraduationCap className="h-5 w-5 text-lime" />} />
             <StatCard label="Completed" value={completed.length} to="/student/courses" icon={<UserRound className="h-5 w-5 text-lime" />} />
+            <StatCard
+              label="Open assignments"
+              value={(assignmentsQuery.data ?? []).filter((assignment) => assignment.submission?.status !== 'GRADED').length}
+              to="/student/assignments"
+              icon={<FileText className="h-5 w-5 text-lime" />}
+            />
           </div>
-          <div className="mt-8 grid gap-3 md:grid-cols-3">
+          <div className="mt-8 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+            <Link to="/student/assignments" className="rounded-[24px] border border-line bg-charcoal p-5">
+              <p className="font-display text-xl">Assignments</p>
+              <p className="mt-2 text-sm text-muted">Receive teacher assignments for your batch and submit your work.</p>
+            </Link>
             <Link to="/student/assistant" className="rounded-[24px] border border-line bg-charcoal p-5">
               <p className="font-display text-xl">Academy Assistant</p>
               <p className="mt-2 text-sm text-muted">Ask about your courses, admissions, and academy records.</p>
@@ -99,6 +123,44 @@ export function StudentDashboardPage() {
               ))}
               {!quizzesQuery.isLoading && (quizzesQuery.data?.length ?? 0) === 0 ? (
                 <p className="text-sm text-muted">No teacher quiz has been published for your courses yet.</p>
+              ) : null}
+            </div>
+          </section>
+          <section className="mt-8 rounded-[28px] border border-line bg-charcoal p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-2xl">Incoming assignments</h2>
+                <p className="mt-1 text-sm text-muted">Assignments published for your batch appear here. Open one to submit your work.</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="rounded-full border border-lime/40 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-lime">
+                  Live
+                </span>
+                <Link to="/student/assignments" className="text-sm text-lime">
+                  Open assignments
+                </Link>
+              </div>
+            </div>
+            {assignmentsQuery.isError ? (
+              <p className="mt-4 text-sm text-muted">Assignment updates will appear after the academy server responds.</p>
+            ) : null}
+            <div className="mt-4 grid gap-3">
+              {(assignmentsQuery.data ?? []).slice(0, 5).map((assignment) => (
+                <Link
+                  key={assignment.id ?? assignment._id}
+                  to="/student/assignments"
+                  className="rounded-2xl border border-line px-4 py-3"
+                >
+                  <p className="font-semibold">{assignment.title}</p>
+                  <p className="text-sm text-muted">
+                    {typeof assignment.course === 'object' ? assignment.course?.title : 'Course'}
+                    {typeof assignment.batch === 'object' && assignment.batch?.name ? ` · ${assignment.batch.name}` : ''}
+                    {assignment.submission ? ` · ${assignment.submission.status}` : ' · Pending'}
+                  </p>
+                </Link>
+              ))}
+              {!assignmentsQuery.isLoading && (assignmentsQuery.data?.length ?? 0) === 0 ? (
+                <p className="text-sm text-muted">No teacher assignment has been published for your batch yet.</p>
               ) : null}
             </div>
           </section>

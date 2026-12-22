@@ -77,7 +77,6 @@ export function AcademyAssistantPage() {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editDraft, setEditDraft] = useState('');
   const [listening, setListening] = useState(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
   const active = useMemo(
@@ -88,10 +87,6 @@ export function AcademyAssistantPage() {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations.slice(0, 40)));
   }, [conversations]);
-
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [active?.messages.length, streamed, loading]);
 
   useEffect(() => {
     return () => recognitionRef.current?.stop();
@@ -424,7 +419,6 @@ export function AcademyAssistantPage() {
                 </div>
               </div>
             ) : null}
-            <div ref={bottomRef} />
           </div>
 
           <form
@@ -434,7 +428,7 @@ export function AcademyAssistantPage() {
               void sendMessage();
             }}
           >
-            <div className="flex items-end gap-2 rounded-[28px] border border-line bg-charcoal p-2">
+            <div className="flex items-end gap-2 rounded-[28px] border border-line bg-charcoal p-2 transition focus-within:border-lime">
               <label className="sr-only" htmlFor="academy-assistant-composer">
                 Message
               </label>
@@ -443,8 +437,8 @@ export function AcademyAssistantPage() {
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 placeholder={listening ? 'Listening... speak your question' : 'Ask about admissions, courses, assignments, quizzes, or code...'}
-                rows={2}
-                className="min-h-14 w-full flex-1 resize-none bg-transparent px-3 py-3 text-sm text-warm placeholder:text-muted focus:outline-none"
+                rows={1}
+                className="h-11 max-h-32 min-h-11 w-full flex-1 resize-none overflow-y-auto bg-transparent px-3 py-2.5 text-sm leading-6 text-warm placeholder:text-muted placeholder:leading-6 outline-none focus:outline-none focus-visible:outline-none"
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' && !event.shiftKey) {
                     event.preventDefault();

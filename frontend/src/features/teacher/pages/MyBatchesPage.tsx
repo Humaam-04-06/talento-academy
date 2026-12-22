@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { DataTable } from '@/components/ui/DataTable';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Modal } from '@/components/ui/Modal';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { TableSkeleton } from '@/components/ui/TableSkeleton';
 import { useAuth } from '@/features/authentication/AuthProvider';
 import { fetchMyTeacherBatches } from '@/services/teacherApi';
 import { formatClassDays } from '@/data/classDays';
@@ -29,7 +29,7 @@ export function TeacherBatchesPage() {
         title="My Batches"
         description="Batch dates, class time, course duration, and status are listed here. View details for the full schedule."
       />
-      {batchesQuery.isLoading ? <Skeleton className="h-40" /> : null}
+      {batchesQuery.isLoading ? <TableSkeleton /> : null}
       {batchesQuery.isError ? (
         <ErrorState
           title="Batches could not be loaded"
@@ -57,7 +57,7 @@ export function TeacherBatchesPage() {
               header: 'Course duration',
               render: (row) => (typeof row.course === 'object' ? row.course?.duration ?? '—' : '—'),
             },
-            { key: 'start', header: 'Start date', render: (row) => formatDate(row.schedule?.startDate) },
+            { key: 'start', header: 'Start date', render: (row) => formatDateTime(row.schedule?.startDate) },
             { key: 'end', header: 'End date', render: (row) => formatDate(row.schedule?.endDate) },
             { key: 'time', header: 'Class time', render: (row) => row.schedule?.timeSlot || '—' },
             { key: 'days', header: 'Class days', render: (row) => formatClassDays(row.schedule?.days) },

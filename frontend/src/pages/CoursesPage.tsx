@@ -5,9 +5,9 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Input } from '@/components/ui/Input';
 import { PageHero } from '@/components/ui/PageHero';
+import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useCourses } from '@/hooks/useCatalogue';
-import { cn } from '@/utils/cn';
 
 export function CoursesPage() {
   const coursesQuery = useCourses();
@@ -34,28 +34,22 @@ export function CoursesPage() {
         description="Browse published academy courses and whether admission is currently listed as open."
       />
       <Container className="py-12 md:py-16">
-        <div className="mb-8 grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
+        <div className="mb-8 grid gap-4 md:grid-cols-[1fr_240px] md:items-end">
           <Input
             label="Search courses"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search by title or topic"
           />
-          <div className="flex flex-wrap gap-2">
-            {categories.map((item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={() => setCategory(item)}
-                className={cn(
-                  'rounded-full border px-4 py-2 text-sm capitalize',
-                  category === item ? 'border-lime bg-lime text-matte' : 'border-line text-warm'
-                )}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
+          <Select
+            label="Category"
+            value={category}
+            onChange={(event) => setCategory(event.target.value)}
+            options={categories.map((item) => ({
+              label: item === 'all' ? 'All categories' : item,
+              value: item,
+            }))}
+          />
         </div>
 
         {coursesQuery.isLoading ? (

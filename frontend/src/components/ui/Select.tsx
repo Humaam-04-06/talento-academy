@@ -28,7 +28,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
         id={fieldId}
         aria-invalid={Boolean(error)}
         className={cn(
-          'h-12 rounded-2xl border bg-olive/70 px-4 text-warm transition duration-200 focus:border-lime',
+          'h-12 w-full rounded-2xl border bg-[#1c1f1a] px-4 text-warm transition duration-200 hover:border-mint/30 focus:border-lime focus:shadow-[0_0_0_4px_rgba(200,255,0,0.12)]',
           error ? 'border-red-400' : 'border-line',
           className
         )}

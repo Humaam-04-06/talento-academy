@@ -13,7 +13,17 @@ import {
   parseJsonObjectOrFallback,
 } from '../shared/aiJson';
 import { collectMarkdownStream } from '../shared/markdownStream';
+import {
+  COURSE_ADVISOR_STYLE_RULES,
+  casualAdvisorReply,
+  isCasualMessage,
+  isCourseQuestion,
+  isOutOfScopeForCourseAdvisor,
+  stripCasualDiagrams,
+  wantsDetailedCourseAnswer,
+} from '../shared/chatStyle';
 import { listPublishedOpenCourses, PublicCourseRecord } from '../shared/publicKnowledge';
+import { getChatbotPrompts, withAdminPrompt } from '../../settings/settings.service';
 import {
   CourseAdvisorLearningPath,
   CourseAdvisorProfile,
@@ -23,8 +33,8 @@ import {
 } from './courseAdvisor.types';
 
 function validateRequest(input: CourseAdvisorRequest): void {
-  if (!input.message || typeof input.message !== 'string' || input.message.trim().length < 4) {
-    throw new AppError('A more specific course question or goal is required', 400, 'AI_ADVISOR_INVALID_INPUT');
+  if (!input.message || typeof input.message !== 'string' || input.message.trim().length < 1) {
+    throw new AppError('A message is required', 400, 'AI_ADVISOR_INVALID_INPUT');
   }
   if (input.language && input.language !== 'en' && input.language !== 'ur') {
     throw new AppError('Language must be en or ur', 400, 'AI_ADVISOR_INVALID_INPUT');
@@ -83,6 +93,66 @@ function mapRecommendations(
   return recommendations.slice(0, 3);
 }
 
+function buildAdvisorResponse(options: {
+  conversationId: string;
+  input: CourseAdvisorRequest;
+  catalog: PublicCourseRecord[];
+  profile: CourseAdvisorProfile;
+  disclaimer: string;
+  reply: string;
+  parsed: Record<string, unknown>;
+}): CourseAdvisorResponseData {
+  const courseIntent = isCourseQuestion(options.input.message, options.input.history ?? []);
+  let recommendations = courseIntent ? mapRecommendations(options.parsed.recommendations, options.catalog) : [];
+  const reply =
+    stripCasualDiagrams(
+      options.reply || 'I can help you compare the currently published courses that match your goal.',
+      options.input.message
+    ) || 'I can help you with courses whenever you are ready.';
+
+  if (courseIntent && recommendations.length === 0 && !isCasualMessage(options.input.message)) {
+    const replyText = reply.toLowerCase();
+    recommendations = options.catalog
+      .filter((course) => course.title.trim().length > 2 && replyText.includes(course.title.toLowerCase()))
+      .slice(0, 3)
+      .map((course, index) => ({
+        id: `rec_${index + 1}`,
+        offeringType: 'course' as const,
+        offeringId: course.id,
+        title: course.title,
+        level: course.level,
+        suitabilityScore: 0.7,
+        reasons: ['This published course is currently open for admission and matches the advisor reply.'],
+        officialPath: `/courses/${course.id}`,
+      }));
+  }
+
+  const recommendedIds = new Set(recommendations.map((item) => item.offeringId));
+  return {
+    conversationId: options.conversationId,
+    reply,
+    profile: mergeProfile(options.profile, (options.parsed.profile as CourseAdvisorProfile) || undefined),
+    recommendations,
+    comparison: courseIntent
+      ? options.catalog
+          .filter((course) => recommendedIds.size === 0 || recommendedIds.has(course.id))
+          .slice(0, 3)
+          .map((course) => ({
+            offeringId: course.id,
+            title: course.title,
+            level: course.level,
+            duration: course.duration,
+          }))
+      : [],
+    followUpQuestions: asStringArray(options.parsed.followUpQuestions).slice(0, 3),
+    learningPath:
+      courseIntent && wantsDetailedCourseAnswer(options.input.message)
+        ? mapLearningPath(options.parsed.learningPath, options.input.message.trim())
+        : undefined,
+    disclaimer: options.disclaimer,
+  };
+}
+
 function mapLearningPath(raw: unknown, fallbackGoal: string): CourseAdvisorLearningPath | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return undefined;
@@ -136,16 +206,30 @@ export async function adviseCourse(
   const profile = mergeProfile(undefined, input.profile);
   const disclaimer =
     'Recommendations are advisory and use published academy courses that are currently open for admission only.';
+  const prompts = await getChatbotPrompts();
+  const advisorRules = withAdminPrompt(COURSE_ADVISOR_STYLE_RULES, prompts.courseAdvisorPrompt);
 
-  if (catalog.length === 0) {
+  if (isCasualMessage(input.message)) {
     return {
       conversationId,
-      reply:
-        'No published courses are currently open for admission, so I cannot recommend an official program yet. Please check the courses page later or send an inquiry.',
+      reply: casualAdvisorReply(input.message, user.name),
       profile,
       recommendations: [],
       comparison: [],
-      followUpQuestions: ['Would you like to send an inquiry while admissions are being updated?'],
+      followUpQuestions: [],
+      disclaimer,
+    };
+  }
+
+  if (isOutOfScopeForCourseAdvisor(input.message, input.history ?? [])) {
+    return {
+      conversationId,
+      reply:
+        'I am the Talento Academy Course Advisor, so I can help with courses, programs, and learning paths. I cannot help with application, dashboard, or unrelated questions.',
+      profile,
+      recommendations: [],
+      comparison: [],
+      followUpQuestions: ['Would you like help choosing a course?'],
       disclaimer,
     };
   }
@@ -165,13 +249,13 @@ export async function adviseCourse(
   try {
     const completion = await generateChatCompletion({
       json: true,
-      temperature: 0.2,
+      temperature: 0.4,
       maxTokens: 1800,
       messages: [
         {
           role: 'system',
           content:
-            'You are the Talento Academy Course Advisor and learning-path guide. Recommend only courses from the provided published/open catalog. Never invent courses, fees, schedules, mentors, or policies. Return one JSON object only, with no surrounding markdown fence. Put Markdown only inside the reply string: headings, short paragraphs, numbered steps, and fenced mermaid diagrams when a sequence is clearer as a flow. If the student asks for a roadmap, next steps, or a learning path, include learningPath with ordered phases. JSON keys: reply, profile, recommendations, comparison, followUpQuestions, learningPath. recommendations items must use offeringId values from the catalog only.',
+            `${advisorRules} Return one JSON object only, with no surrounding markdown fence. Put Markdown only inside the reply string. Include learningPath only when the student asks for a roadmap, next steps, or a learning path. JSON keys: reply, profile, recommendations, comparison, followUpQuestions, learningPath. recommendations items must use offeringId values from the catalog only. Leave recommendations empty unless the user is asking about courses.`,
         },
         {
           role: 'user',
@@ -189,45 +273,15 @@ export async function adviseCourse(
     });
 
     const parsed = parseJsonObjectOrFallback(completion.content, 'reply');
-    let recommendations = mapRecommendations(parsed.recommendations, catalog);
-    if (recommendations.length === 0) {
-      const replyText = asMarkdown(parsed.reply).toLowerCase();
-      recommendations = catalog
-        .filter((course) => replyText.includes(course.title.toLowerCase()))
-        .slice(0, 3)
-        .map((course, index) => ({
-          id: `rec_${index + 1}`,
-          offeringType: 'course' as const,
-          offeringId: course.id,
-          title: course.title,
-          level: course.level,
-          suitabilityScore: 0.7,
-          reasons: ['This published course is currently open for admission and matches the advisor reply.'],
-          officialPath: `/courses/${course.id}`,
-        }));
-    }
-    const recommendedIds = new Set(recommendations.map((item) => item.offeringId));
-
-    return {
+    return buildAdvisorResponse({
       conversationId,
-      reply:
-        asMarkdown(parsed.reply) ||
-        'I can help you compare the currently published courses that match your goal.',
-      profile: mergeProfile(profile, (parsed.profile as CourseAdvisorProfile) || undefined),
-      recommendations,
-      comparison: catalog
-        .filter((course) => recommendedIds.size === 0 || recommendedIds.has(course.id))
-        .slice(0, 3)
-        .map((course) => ({
-          offeringId: course.id,
-          title: course.title,
-          level: course.level,
-          duration: course.duration,
-        })),
-      followUpQuestions: asStringArray(parsed.followUpQuestions).slice(0, 3),
-      learningPath: mapLearningPath(parsed.learningPath, input.message.trim()),
+      input,
+      catalog,
+      profile,
       disclaimer,
-    };
+      reply: asMarkdown(parsed.reply),
+      parsed,
+    });
   } catch (error) {
     if (error instanceof AppError) {
       throw error;
@@ -255,10 +309,11 @@ export async function streamAdviseCourse(
   const profile = mergeProfile(undefined, input.profile);
   const disclaimer =
     'Recommendations are advisory and use published academy courses that are currently open for admission only.';
+  const prompts = await getChatbotPrompts();
+  const advisorRules = withAdminPrompt(COURSE_ADVISOR_STYLE_RULES, prompts.courseAdvisorPrompt);
 
-  if (catalog.length === 0) {
-    const reply =
-      'No published courses are currently open for admission, so I cannot recommend an official program yet. Please check the courses page later or send an inquiry.';
+  if (isCasualMessage(input.message)) {
+    const reply = casualAdvisorReply(input.message, user.name);
     onToken(reply);
     return {
       conversationId,
@@ -266,7 +321,22 @@ export async function streamAdviseCourse(
       profile,
       recommendations: [],
       comparison: [],
-      followUpQuestions: ['Would you like to send an inquiry while admissions are being updated?'],
+      followUpQuestions: [],
+      disclaimer,
+    };
+  }
+
+  if (isOutOfScopeForCourseAdvisor(input.message, input.history ?? [])) {
+    const reply =
+      'I am the Talento Academy Course Advisor, so I can help with courses, programs, and learning paths. I cannot help with application, dashboard, or unrelated questions.';
+    onToken(reply);
+    return {
+      conversationId,
+      reply,
+      profile,
+      recommendations: [],
+      comparison: [],
+      followUpQuestions: ['Would you like help choosing a course?'],
       disclaimer,
     };
   }
@@ -285,14 +355,14 @@ export async function streamAdviseCourse(
 
   try {
     const streamed = await collectMarkdownStream({
-      temperature: 0.2,
+      temperature: 0.4,
       maxTokens: 1800,
       onToken,
       messages: [
         {
           role: 'system',
           content:
-            `You are the Talento Academy Course Advisor and learning-path guide. Recommend only courses from the provided published/open catalog. Never invent courses, fees, schedules, mentors, or policies. Write the student-facing answer as Markdown only: headings, short paragraphs, numbered steps, and fenced mermaid diagrams when a sequence is clearer as a flow. After the Markdown answer, write a new line with exactly ${AI_META_MARKER} and then one JSON object with keys profile, recommendations, comparison, followUpQuestions, learningPath. recommendations items must use offeringId values from the catalog only. If the student asks for a roadmap, next steps, or a learning path, include learningPath with ordered phases.`,
+            `${advisorRules} Write the student-facing answer as Markdown only. After the Markdown answer, write a new line with exactly ${AI_META_MARKER} and then one JSON object with keys profile, recommendations, comparison, followUpQuestions, learningPath. recommendations items must use offeringId values from the catalog only. Leave recommendations empty unless the user is asking about courses. Include learningPath only when the student asks for a roadmap, next steps, or a learning path.`,
         },
         {
           role: 'user',
@@ -309,45 +379,15 @@ export async function streamAdviseCourse(
       ],
     });
 
-    const reply =
-      streamed.markdown || 'I can help you compare the currently published courses that match your goal.';
-    let recommendations = mapRecommendations(streamed.meta.recommendations, catalog);
-    if (recommendations.length === 0) {
-      const replyText = reply.toLowerCase();
-      recommendations = catalog
-        .filter((course) => replyText.includes(course.title.toLowerCase()))
-        .slice(0, 3)
-        .map((course, index) => ({
-          id: `rec_${index + 1}`,
-          offeringType: 'course' as const,
-          offeringId: course.id,
-          title: course.title,
-          level: course.level,
-          suitabilityScore: 0.7,
-          reasons: ['This published course is currently open for admission and matches the advisor reply.'],
-          officialPath: `/courses/${course.id}`,
-        }));
-    }
-    const recommendedIds = new Set(recommendations.map((item) => item.offeringId));
-
-    return {
+    return buildAdvisorResponse({
       conversationId,
-      reply,
-      profile: mergeProfile(profile, (streamed.meta.profile as CourseAdvisorProfile) || undefined),
-      recommendations,
-      comparison: catalog
-        .filter((course) => recommendedIds.size === 0 || recommendedIds.has(course.id))
-        .slice(0, 3)
-        .map((course) => ({
-          offeringId: course.id,
-          title: course.title,
-          level: course.level,
-          duration: course.duration,
-        })),
-      followUpQuestions: asStringArray(streamed.meta.followUpQuestions).slice(0, 3),
-      learningPath: mapLearningPath(streamed.meta.learningPath, input.message.trim()),
+      input,
+      catalog,
+      profile,
       disclaimer,
-    };
+      reply: streamed.markdown,
+      parsed: streamed.meta,
+    });
   } catch (error) {
     if (error instanceof AppError) {
       throw error;

@@ -5,6 +5,8 @@ export interface IAcademySettings extends Document {
   admissionsOpen: boolean;
   publicFaqWidgetEnabled: boolean;
   publicFaqContext: string;
+  faqChatPrompt: string;
+  courseAdvisorPrompt: string;
   updatedBy?: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
@@ -28,6 +30,16 @@ const academySettingsSchema = new Schema<IAcademySettings>(
       default: true,
     },
     publicFaqContext: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    faqChatPrompt: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    courseAdvisorPrompt: {
       type: String,
       trim: true,
       default: '',

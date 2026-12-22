@@ -8,7 +8,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuth } from '@/features/authentication/AuthProvider';
 import { fetchMyAdmissions } from '@/services/admissionApi';
 import { fetchMyEnrollments } from '@/services/enrollmentApi';
-import { formatDate } from '@/utils/datetime';
+import { formatDateTime } from '@/utils/datetime';
 import { studentCourseStatusLabel } from '@/utils/statusLabels';
 
 interface CourseCard {
@@ -101,7 +101,7 @@ export function StudentCoursesPage() {
               {card.duration ?? 'Duration pending'}
               {card.batch ? ` · ${card.batch}` : ''}
             </p>
-            <p className="mt-2 text-sm text-muted">Starts {formatDate(card.startDate)}</p>
+            <p className="mt-2 text-sm text-muted">Starts {formatDateTime(card.startDate)}</p>
           </Link>
         ))}
       </div>

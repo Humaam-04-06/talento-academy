@@ -57,6 +57,12 @@ h3,
   outline-offset: 3px;
 }
 
+textarea:focus,
+textarea:focus-visible {
+  outline: none;
+  outline-offset: 0;
+}
+
 .bg-grid {
   background-image:
     linear-gradient(to right, rgba(200, 255, 0, 0.06) 1px, transparent 1px),

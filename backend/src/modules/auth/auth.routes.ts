@@ -3,6 +3,7 @@ import { authenticate } from '../../middleware/authenticate';
 import { authorizeRole } from '../../middleware/authorizeRole';
 import {
   acceptTeacherInviteHandler,
+  changePasswordHandler,
   inviteTeacherHandler,
   login,
   previewTeacherInviteHandler,
@@ -13,6 +14,7 @@ const router = Router();
 
 router.post('/register', register);
 router.post('/login', login);
+router.post('/change-password', authenticate, changePasswordHandler);
 
 // Teacher invitation flow (Admin invites -> one-time expiring token -> Teacher sets own password)
 router.post(
