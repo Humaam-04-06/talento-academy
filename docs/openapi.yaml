@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Talento Academy Backend API
   version: 1.0.0
-  description: Core LMS, Auth, Admissions, Curriculum, Batches, Enrollments, and Assignments API.
+  description: Talento Academy LMS API including auth, admissions, curriculum, assessments, workshops, AI and student/teacher self-service.
 servers:
   - url: https://api.minhafragrances.pk
     description: Production (Vercel)
@@ -46,6 +46,11 @@ paths:
       responses:
         '200': { description: Authenticated with JWT }
         '403': { description: Pending invite or inactive account }
+  /api/auth/change-password:
+    post:
+      summary: Change authenticated user's password
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Password changed } }
   /api/auth/teachers/invite:
     post:
       summary: Admin invites a teacher (one-time expiring token)
@@ -81,7 +86,7 @@ paths:
       security: [{ bearerAuth: [] }]
       responses: { '200': { description: All courses } }
     post:
-      summary: Create course (admin)
+      summary: Create course (admin; accepts thumbnail URL or Cloudinary image data URI)
       security: [{ bearerAuth: [] }]
       responses: { '201': { description: Course created } }
   /api/courses/{courseId}:
@@ -90,7 +95,7 @@ paths:
       security: [{ bearerAuth: [] }]
       responses: { '200': { description: Course detail } }
     patch:
-      summary: Update course (admin)
+      summary: Update course including thumbnail (admin)
       security: [{ bearerAuth: [] }]
       responses: { '200': { description: Course updated } }
   /api/courses/{courseId}/publish:
@@ -477,3 +482,67 @@ paths:
       summary: List authenticated student's enrollments
       security: [{ bearerAuth: [] }]
       responses: { '200': { description: Student enrollments } }
+  /api/inquiries:
+    post:
+      summary: Submit a public inquiry
+      responses: { '201': { description: Inquiry created } }
+    get:
+      summary: List inquiries (admin only)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Inquiry list }, '401': { description: Authentication required }, '403': { description: Admin role required } }
+  /api/faqs:
+    get:
+      summary: List public FAQs
+      responses: { '200': { description: FAQ list } }
+  /api/mentors:
+    get:
+      summary: List public mentors
+      responses: { '200': { description: Mentor list } }
+  /api/settings:
+    get:
+      summary: Read academy settings (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Academy settings } }
+    patch:
+      summary: Update academy AI prompts (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Academy settings updated } }
+  /api/students:
+    get:
+      summary: List students (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Student list } }
+  /api/students/me:
+    get:
+      summary: Read own student profile
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Student profile } }
+    patch:
+      summary: Update own student profile
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Student profile updated } }
+  /api/students/me/courses/{courseId}:
+    get:
+      summary: Read own enrolled course and curriculum
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Enrolled course detail } }
+  /api/ai/assessment:
+    post:
+      summary: Generate an assessment for a topic
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Generated assessment } }
+  /api/ai/assessment/submit:
+    post:
+      summary: Submit answers for assessment evaluation
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Assessment evaluation } }
+  /api/ai/mock-interview/questions:
+    post:
+      summary: Generate mock interview questions (student)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Generated interview questions } }
+  /api/ai/mock-interview/evaluate:
+    post:
+      summary: Evaluate mock interview answers (student)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Interview evaluation } }

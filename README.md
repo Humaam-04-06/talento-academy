@@ -26,8 +26,27 @@ talento-academy/
 cd backend
 npm install
 cp .env.example .env      # Fill in required values (never commit .env)
-npm run seed              # Optional: seed demo admin/teacher/student/courses
+npm run seed              # Optional: idempotent demo accounts and LMS records
 npm run dev               # Runs on http://localhost:5000
+```
+
+Set `PORT`, `MONGODB_URI`, and `JWT_SECRET` in `backend/.env`. Optional values
+for JWT lifetime, Cloudinary media, LLM/embedding providers, Pinecone, and AI
+request timeout are listed by name in `backend/.env.example`. The seeder creates
+demo-only accounts (including pre-activated teachers for local convenience),
+courses and curriculum, a batch, an approved/enrolled student, admissions in
+different review states, and sample LMS content. Do not use these demo accounts
+or data in production. Seeded accounts use clearly marked `DemoOnly-*` passwords
+for local demonstrations; rotate or remove them before any shared deployment.
+
+Backend verification from `backend/`:
+
+```bash
+npm run lint
+npm run typecheck
+npm run build
+npm run test
+npm start               # Run the compiled production server
 ```
 
 See [backend/README.md](backend/README.md) for scripts, environment variables, and testing details.
@@ -52,6 +71,6 @@ Three roles share a single login endpoint (`POST /api/auth/login`):
 
 Copy `backend/.env.example` → `backend/.env` and `frontend/.env.example` → `frontend/.env`.  
 Required backend variables: `PORT`, `MONGODB_URI`, `JWT_SECRET`.  
-Optional integrations: `JWT_EXPIRES_IN`, `CLOUDINARY_*` (avatars & documents), `AI_LLM_*`, `AI_EMBEDDING_*`, `PINECONE_*`.
+Optional integrations: `JWT_EXPIRES_IN`, `NODE_ENV`, `CLOUDINARY_*` (avatars & documents), `AI_LLM_*`, `AI_EMBEDDING_*`, `AI_REQUEST_TIMEOUT_MS`, and `PINECONE_*`.
 
 > Never commit real `.env` files, API keys, or credentials to git.

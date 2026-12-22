@@ -32,8 +32,8 @@ backend/src/
     ├── enrollments/            # Batch placement (PENDING -> ACTIVE) & listing
     ├── assignments/            # Teacher assignments, student submissions, grading
     ├── inquiries/              # Public submit (POST), admin-only list (GET)
-    ├── quizzes/                # Quiz CRUD & student submission
-    ├── faqs/, workshops/, mentors/
+    ├── quizzes/                # Mongo-persisted quizzes, snapshots, timed attempts, grading & publication
+    ├── faqs/, workshops/, mentors/, settings/
     └── ai/, assessment/, interview/, learning-path/
 ```
 
@@ -70,4 +70,20 @@ Admin places APPROVED Student into a Batch (POST /api/enrollments)
 Teacher creates Assignment for Course/Batch (POST /api/assignments)
   → ACTIVE enrolled Student submits (POST /api/assignments/:id/submissions)
   → Assigned Teacher grades (PATCH /api/assignments/submissions/:id/grade)
+
+Teacher creates a quiz with versioned questions (POST /api/quizzes)
+  → Enrolled student starts a timed attempt; question versions are snapshotted
+  → Answers autosave; the server submits expired attempts and auto-scores objective questions
+  → Teacher grades subjective responses and finalizes the result
+  → Student can read the result only after publication
 ```
+
+## Module Mounts and Release Notes
+
+The central `/api` router mounts auth, admissions, courses, teachers,
+course-assignments, batches, enrollments, assignments, students, inquiries,
+FAQs, workshops, mentors, AI, learning-path, quizzes, and settings exactly once.
+Assessment generation and interview routes are nested under `/api/ai/assessment`
+and `/api/ai/mock-interview`; they are not separately mounted at the root.
+The official persisted quiz lifecycle is under `/api/quizzes`. Public workshop listing is available at
+`GET /api/workshops/public`; workshop mutations require an Admin role.
