@@ -69,3 +69,12 @@
 - `7a53053` — final verification work-log update.
 - Both commits were pushed to `origin/feat/moiz-backend`; the additional OpenAPI endpoint coverage is included in the final release follow-up.
 - No PR was opened or merged.
+
+## Local Endpoint Re-verification
+
+- Re-ran lint, typecheck, build, and the full test suite on the pushed branch: lint/typecheck/build passed; **66 tests passed, 0 failed, 0 skipped**.
+- Seeded an isolated local MongoDB database twice; both seed runs completed successfully.
+- Started the compiled API against that isolated database. All **103 OpenAPI method/path combinations** reached an application route (no unmatched HTML 404 and no 5xx). This was a route-resolution smoke sweep using placeholder IDs and unauthenticated requests, not a successful business operation for every mutation.
+- Authenticated locally as the seeded Admin, Teacher, and Student. Admin, teacher-self-service, and student-self-service list/read checks returned 200; a student request to an Admin course route returned 403.
+- Created and published a course locally; the thumbnail URL was present in both Admin and public GET responses. Created and published a workshop; it appeared in the public list, and a Student create attempt returned 403.
+- The first thumbnail smoke attempt queried a still-draft course publicly and got the expected hidden/not-available result; after publishing it, both reads passed.
