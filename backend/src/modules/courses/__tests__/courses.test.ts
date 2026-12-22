@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import mongoose from 'mongoose';
-import { Course } from '../../models/Course.model';
-import { CourseModule } from '../../models/CourseModule.model';
-import { Lesson } from '../../models/Lesson.model';
-import { User } from '../../models/User.model';
-import { apiCall, createTestUser, startTestServer, type TestServer } from './testHelper';
+import { Course } from '../../../models/Course.model';
+import { CourseModule } from '../../../models/CourseModule.model';
+import { Lesson } from '../../../models/Lesson.model';
+import { User } from '../../../models/User.model';
+import { apiCall, createTestUser, startTestServer, type TestServer } from '../../../tests/lms/testHelper';
 
 describe('Courses lifecycle, reorder & public filtering', () => {
   let server: TestServer;
@@ -53,11 +53,13 @@ describe('Courses lifecycle, reorder & public filtering', () => {
         description: 'Testing lifecycle',
         category: 'Web',
         duration: '10w',
+        thumbnail: 'https://example.com/course-thumb.png',
       },
       adminToken
     );
     assert.equal(createRes.status, 201);
     const courseId = createRes.json.data._id;
+    assert.equal(createRes.json.data.thumbnail, 'https://example.com/course-thumb.png');
     courseIds.push(courseId);
 
     const mod1 = await apiCall(
@@ -101,11 +103,14 @@ describe('Courses lifecycle, reorder & public filtering', () => {
     );
     assert.equal(pubRes.status, 200);
     assert.equal(pubRes.json.data.status, 'PUBLISHED');
+    const adminRead = await apiCall(server.baseUrl, 'GET', `/api/courses/${courseId}`, undefined, adminToken);
+    assert.equal(adminRead.json.data.course.thumbnail, 'https://example.com/course-thumb.png');
 
     const detail = await apiCall(server.baseUrl, 'GET', `/api/courses/public/${courseId}`);
     assert.equal(detail.status, 200);
     assert.equal(detail.json.data.modules.length, 1);
     assert.equal(detail.json.data.modules[0].title, 'Published Mod');
+    assert.equal(detail.json.data.course.thumbnail, 'https://example.com/course-thumb.png');
 
     const closed = await apiCall(
       server.baseUrl,

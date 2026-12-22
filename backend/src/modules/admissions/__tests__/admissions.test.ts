@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import mongoose from 'mongoose';
-import { AdmissionApplication } from '../../models/AdmissionApplication.model';
-import { Course } from '../../models/Course.model';
-import { Enrollment } from '../../models/Enrollment.model';
-import { StudentProfile } from '../../models/StudentProfile.model';
-import { User } from '../../models/User.model';
-import { apiCall, createTestUser, startTestServer, type TestServer } from './testHelper';
+import { AdmissionApplication } from '../../../models/AdmissionApplication.model';
+import { Course } from '../../../models/Course.model';
+import { Enrollment } from '../../../models/Enrollment.model';
+import { StudentProfile } from '../../../models/StudentProfile.model';
+import { User } from '../../../models/User.model';
+import { apiCall, createTestUser, startTestServer, type TestServer } from '../../../tests/lms/testHelper';
 
 describe('Admissions trimmed validation, status transitions & RBAC', () => {
   let server: TestServer;
   let adminToken: string;
   let studentToken: string;
+  let teacherToken: string;
   let openCourseId: string;
   let draftCourseId: string;
   const userIds: string[] = [];
@@ -22,9 +23,11 @@ describe('Admissions trimmed validation, status transitions & RBAC', () => {
     server = await startTestServer();
     const admin = await createTestUser('admin', 'adm');
     const student = await createTestUser('student', 'adm');
+    const teacher = await createTestUser('teacher', 'adm');
     adminToken = admin.token;
     studentToken = student.token;
-    userIds.push(admin.user._id.toString(), student.user._id.toString());
+    teacherToken = teacher.token;
+    userIds.push(admin.user._id.toString(), student.user._id.toString(), teacher.user._id.toString());
 
     const openCourse = await Course.create({
       title: `Adm Open ${Date.now()}`,
@@ -149,5 +152,31 @@ describe('Admissions trimmed validation, status transitions & RBAC', () => {
       course: openCourseId,
     }).lean();
     assert.equal(enrollment?.status, 'PENDING');
+  });
+
+  it('covers PENDING_REVIEW to UNDER_REVIEW and each terminal decision; student and teacher are forbidden', async () => {
+    for (const finalStatus of ['APPROVED', 'REJECTED', 'MORE_INFO_REQUIRED']) {
+      const email = `adm_transition_${finalStatus.toLowerCase()}_${Date.now()}@test.com`;
+      const submission = await apiCall(server.baseUrl, 'POST', '/api/admissions', {
+        fullName: 'Transition Applicant', mobile: '03001112233', email, city: 'Karachi',
+        educationLevel: 'bachelors', institutionName: 'NED', passingYear: 2024,
+        courseId: openCourseId, password: 'Password123!', confirmPassword: 'Password123!', consent: true,
+      });
+      assert.equal(submission.status, 201);
+      const id = submission.json.data.id;
+      appIds.push(id);
+      const applicationUser = await User.findOne({ email }).lean();
+      if (applicationUser) userIds.push(applicationUser._id.toString());
+      for (const token of [studentToken, teacherToken]) {
+        const denied = await apiCall(server.baseUrl, 'PATCH', `/api/admissions/${id}/status`, { status: 'UNDER_REVIEW' }, token);
+        assert.equal(denied.status, 403);
+      }
+      const reviewed = await apiCall(server.baseUrl, 'PATCH', `/api/admissions/${id}/status`, { status: 'UNDER_REVIEW' }, adminToken);
+      assert.equal(reviewed.status, 200);
+      assert.equal(reviewed.json.data.status, 'UNDER_REVIEW');
+      const decided = await apiCall(server.baseUrl, 'PATCH', `/api/admissions/${id}/status`, { status: finalStatus }, adminToken);
+      assert.equal(decided.status, 200);
+      assert.equal(decided.json.data.status, finalStatus);
+    }
   });
 });

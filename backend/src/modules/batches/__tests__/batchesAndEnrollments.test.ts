@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import mongoose from 'mongoose';
-import { AdmissionApplication } from '../../models/AdmissionApplication.model';
-import { Batch } from '../../models/Batch.model';
-import { Course } from '../../models/Course.model';
-import { CourseTeacherAssignment } from '../../models/CourseTeacherAssignment.model';
-import { Enrollment } from '../../models/Enrollment.model';
-import { StudentProfile } from '../../models/StudentProfile.model';
-import { User } from '../../models/User.model';
-import { apiCall, createTestUser, startTestServer, type TestServer } from './testHelper';
+import { AdmissionApplication } from '../../../models/AdmissionApplication.model';
+import { Batch } from '../../../models/Batch.model';
+import { Course } from '../../../models/Course.model';
+import { CourseTeacherAssignment } from '../../../models/CourseTeacherAssignment.model';
+import { Enrollment } from '../../../models/Enrollment.model';
+import { StudentProfile } from '../../../models/StudentProfile.model';
+import { User } from '../../../models/User.model';
+import { apiCall, createTestUser, startTestServer, type TestServer } from '../../../tests/lms/testHelper';
 
 describe('Batches & Enrollments placement lifecycle and RBAC', () => {
   let server: TestServer;

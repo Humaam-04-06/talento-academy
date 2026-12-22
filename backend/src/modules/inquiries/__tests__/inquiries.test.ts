@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import mongoose from 'mongoose';
-import { Inquiry } from '../../models/Inquiry.model';
-import { User } from '../../models/User.model';
-import { apiCall, createTestUser, startTestServer, type TestServer } from './testHelper';
+import { Inquiry } from '../../../models/Inquiry.model';
+import { User } from '../../../models/User.model';
+import { apiCall, createTestUser, startTestServer, type TestServer } from '../../../tests/lms/testHelper';
 
 describe('Inquiries security & submission', () => {
   let server: TestServer;
