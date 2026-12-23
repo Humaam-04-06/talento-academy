@@ -1,4 +1,4 @@
-import { BookOpen, ClipboardList, GraduationCap, Layers3, LayoutDashboard, Library, Settings } from 'lucide-react';
+import { BookOpen, ClipboardList, GraduationCap, Layers3, LayoutDashboard, Library, Settings, Video } from 'lucide-react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 
 const items = [
@@ -8,6 +8,7 @@ const items = [
   { to: '/admin/courses', label: 'Courses', icon: <BookOpen className="h-4 w-4" /> },
   { to: '/admin/courses/curriculum', label: 'Curriculum', icon: <Library className="h-4 w-4" /> },
   { to: '/admin/batches', label: 'Batches', icon: <Layers3 className="h-4 w-4" /> },
+  { to: '/admin/workshops', label: 'Workshops', icon: <Video className="h-4 w-4" /> },
   { to: '/admin/settings', label: 'Settings', icon: <Settings className="h-4 w-4" /> },
 ];
 

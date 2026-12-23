@@ -29,13 +29,13 @@ async function resolveThumbnail(thumbnail?: string): Promise<string> {
 
 export async function listPublicWorkshops() {
   return Workshop.find({ isPublished: true, status: 'PUBLISHED' })
-    .populate('mentor', 'name expertise availability')
+    .populate('mentor', 'name expertise availability photo')
     .sort({ 'schedule.startDate': 1, createdAt: -1 });
 }
 
 export async function listAllWorkshops() {
   return Workshop.find()
-    .populate('mentor', 'name expertise availability')
+    .populate('mentor', 'name expertise availability photo')
     .sort({ createdAt: -1 });
 }
 
@@ -43,7 +43,7 @@ export async function getWorkshopById(workshopId: string) {
   ensureValidId(workshopId, 'workshop');
   const workshop = await Workshop.findById(workshopId).populate(
     'mentor',
-    'name expertise availability'
+    'name expertise availability photo'
   );
   if (!workshop) {
     throw new AppError('Workshop not found', 404, 'WORKSHOP_NOT_FOUND');
@@ -108,7 +108,7 @@ export async function updateWorkshop(workshopId: string, updates: Record<string,
     workshopId,
     { $set: nextUpdates },
     { returnDocument: 'after', runValidators: true }
-  ).populate('mentor', 'name expertise availability');
+  ).populate('mentor', 'name expertise availability photo');
 
   if (!workshop) {
     throw new AppError('Workshop not found', 404, 'WORKSHOP_NOT_FOUND');

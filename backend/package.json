@@ -8,6 +8,7 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "seed": "tsx src/scripts/seed.ts",
+    "reset-catalogue": "tsx src/scripts/resetCatalogue.ts",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit",
     "test": "tsx --test --test-concurrency=1 src/modules/**/__tests__/*.test.ts src/tests/lms/*.test.ts src/tests/rag/*.test.ts src/tests/ai-features/*.test.ts src/tests/ai/*.test.ts tests/rag/*.test.ts"

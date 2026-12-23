@@ -7,6 +7,7 @@ export interface IMentor extends Document {
   bio: string;
   expertise: string[];
   availability: MentorAvailability;
+  photo?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -36,6 +37,11 @@ const mentorSchema = new Schema<IMentor>(
       type: String,
       enum: ['available', 'limited', 'unavailable'],
       default: 'available',
+    },
+    photo: {
+      type: String,
+      trim: true,
+      default: '',
     },
   },
   {

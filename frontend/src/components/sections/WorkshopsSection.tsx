@@ -50,7 +50,7 @@ export function WorkshopsSection() {
           <div className="grid gap-5">
             <WorkshopCard workshop={featured} featured />
             {rest.length > 0 ? (
-              <div className="grid gap-5 md:grid-cols-2">
+              <div className="grid gap-5">
                 {rest.map((workshop) => (
                   <WorkshopCard key={workshop.id} workshop={workshop} />
                 ))}

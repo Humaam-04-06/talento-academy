@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, ClipboardList, GraduationCap, Layers3, Users } from 'lucide-react';
+import { BookOpen, ClipboardList, GraduationCap, Layers3, Users, Video } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/dashboard/PageHeader';
 import { StatCard } from '@/components/dashboard/StatCard';
@@ -11,6 +11,7 @@ import { fetchAdminAdmissions } from '@/services/admissionApi';
 import { fetchBatches } from '@/services/batchApi';
 import { fetchAdminCourses } from '@/services/courseApi';
 import { fetchTeachers } from '@/services/teacherApi';
+import { fetchAdminWorkshops } from '@/services/workshopApi';
 import { formatDateTime } from '@/utils/datetime';
 import { admissionStatusLabel } from '@/utils/statusLabels';
 
@@ -20,9 +21,10 @@ export function AdminDashboardPage() {
   const teachersQuery = useQuery({ queryKey: ['admin-teachers'], queryFn: () => fetchTeachers(token) });
   const coursesQuery = useQuery({ queryKey: ['admin-courses'], queryFn: () => fetchAdminCourses(token) });
   const batchesQuery = useQuery({ queryKey: ['admin-batches'], queryFn: () => fetchBatches(token) });
+  const workshopsQuery = useQuery({ queryKey: ['admin-workshops'], queryFn: () => fetchAdminWorkshops(token) });
 
-  const loading = admissionsQuery.isLoading || teachersQuery.isLoading || coursesQuery.isLoading || batchesQuery.isLoading;
-  const failed = admissionsQuery.isError || teachersQuery.isError || coursesQuery.isError || batchesQuery.isError;
+  const loading = admissionsQuery.isLoading || teachersQuery.isLoading || coursesQuery.isLoading || batchesQuery.isLoading || workshopsQuery.isLoading;
+  const failed = admissionsQuery.isError || teachersQuery.isError || coursesQuery.isError || batchesQuery.isError || workshopsQuery.isError;
   const admissions = admissionsQuery.data ?? [];
   const pending = admissions.filter((item) => item.status === 'PENDING_REVIEW' || item.status === 'UNDER_REVIEW').length;
   const approved = admissions.filter((item) => item.status === 'APPROVED').length;
@@ -54,6 +56,7 @@ export function AdminDashboardPage() {
             void teachersQuery.refetch();
             void coursesQuery.refetch();
             void batchesQuery.refetch();
+            void workshopsQuery.refetch();
           }}
         />
       ) : null}
@@ -96,6 +99,13 @@ export function AdminDashboardPage() {
               hint="Link a batch to activate a draft course"
               to="/admin/batches"
               icon={<Layers3 className="h-5 w-5 text-lime" />}
+            />
+            <StatCard
+              label="Workshops"
+              value={workshopsQuery.data?.length ?? 0}
+              hint={`${(workshopsQuery.data ?? []).filter((item) => item.status === 'PUBLISHED').length} published on the public site`}
+              to="/admin/workshops"
+              icon={<Video className="h-5 w-5 text-lime" />}
             />
             <article className="rounded-[28px] border border-line bg-charcoal p-5">
               <p className="text-sm text-muted">Next actions</p>

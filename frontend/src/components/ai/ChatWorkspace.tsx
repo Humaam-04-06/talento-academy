@@ -81,6 +81,7 @@ export function ChatWorkspace({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
   const [streamed, setStreamed] = useState('');
+  const [historyOpen, setHistoryOpen] = useState(false);
   const composerRef = useRef<HTMLTextAreaElement>(null);
 
   const active = useMemo(
@@ -187,17 +188,26 @@ export function ChatWorkspace({
     <div
       className={cn(
         'overflow-hidden border border-line bg-charcoal shadow-[0_24px_80px_rgba(0,0,0,0.28)]',
-        compact ? 'h-[32rem] rounded-none border-0' : 'h-[calc(100dvh-11rem)] min-h-[36rem] rounded-[32px]'
+        compact ? 'h-[32rem] rounded-none border-0' : 'h-[calc(100dvh-8.5rem)] min-h-[28rem] rounded-[24px] sm:h-[calc(100dvh-11rem)] sm:min-h-[32rem] sm:rounded-[32px]'
       )}
     >
-      <div className={cn('grid h-full min-h-0', compact ? 'grid-cols-1' : 'lg:grid-cols-[272px_1fr]')}>
+      <div className={cn('grid h-full min-h-0', compact ? 'grid-cols-1' : 'grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[272px_1fr] lg:grid-rows-1')}>
         {compact ? null : (
-          <aside className="border-b border-line bg-olive/40 p-4 lg:border-b-0 lg:border-r">
-            <Button className="w-full" icon={<MessageSquarePlus className="h-4 w-4" />} onClick={startNewChat}>
-              New chat
-            </Button>
-            <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-muted">History</p>
-            <div className="mt-3 grid max-h-[56vh] gap-2 overflow-y-auto">
+          <aside className="border-b border-line bg-olive/40 p-3 sm:p-4 lg:border-b-0 lg:border-r">
+            <div className="flex items-center gap-2">
+              <Button className="min-w-0 flex-1" icon={<MessageSquarePlus className="h-4 w-4" />} onClick={startNewChat}>
+                New chat
+              </Button>
+              <Button
+                variant="outline"
+                className="lg:hidden"
+                onClick={() => setHistoryOpen((current) => !current)}
+              >
+                {historyOpen ? 'Hide history' : 'History'}
+              </Button>
+            </div>
+            <p className="mt-4 hidden text-xs font-semibold uppercase tracking-[0.16em] text-muted lg:block">History</p>
+            <div className={cn('mt-3 max-h-40 gap-2 overflow-y-auto lg:max-h-[56vh]', historyOpen ? 'grid' : 'hidden lg:grid')}>
               {conversations.length === 0 ? (
                 <p className="rounded-2xl border border-dashed border-line px-3 py-4 text-sm text-muted">Your chats will collect here.</p>
               ) : null}
@@ -209,6 +219,7 @@ export function ChatWorkspace({
                     setActiveId(conversation.id);
                     setStreamed('');
                     setError(undefined);
+                    setHistoryOpen(false);
                   }}
                   className={cn(
                     'rounded-2xl px-3 py-3 text-left transition',
@@ -225,15 +236,15 @@ export function ChatWorkspace({
           </aside>
         )}
 
-        <section className="flex h-full min-h-0 flex-col">
+        <section className="flex min-h-0 min-w-0 flex-col">
           {compact ? null : (
-            <div className="flex items-center gap-3 border-b border-line px-5 py-4">
-              <div className="grid h-11 w-11 place-items-center rounded-2xl bg-lime text-matte">
+            <div className="flex items-center gap-3 border-b border-line px-3 py-3 sm:px-5 sm:py-4">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-lime text-matte sm:h-11 sm:w-11">
                 <Bot className="h-5 w-5" />
               </div>
               <div className="min-w-0">
-                <h2 className="font-display text-xl">{title}</h2>
-                <p className="truncate text-sm text-muted">{description}</p>
+                <h2 className="truncate font-display text-lg sm:text-xl">{title}</h2>
+                <p className="line-clamp-2 text-xs text-muted sm:truncate sm:text-sm">{description}</p>
               </div>
               <div className="ml-auto hidden items-center gap-2 rounded-full border border-line bg-olive/50 px-3 py-1.5 text-xs text-mint sm:flex">
                 <span className="h-2 w-2 rounded-full bg-lime" />
@@ -242,7 +253,7 @@ export function ChatWorkspace({
             </div>
           )}
 
-          <div className="flex-1 space-y-5 overflow-y-auto px-4 py-6 md:px-8">
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4 sm:px-4 sm:py-6 md:px-8">
             {requiresAuth && !isAuthenticated ? (
               <p className="rounded-2xl border border-line bg-olive px-4 py-3 text-sm text-muted">
                 Sign in to continue.{' '}
@@ -253,11 +264,11 @@ export function ChatWorkspace({
             ) : null}
 
             {!active && !loading ? (
-              <div className={cn('mx-auto text-center', compact ? 'max-w-sm pt-4' : 'max-w-2xl rounded-[28px] border border-line bg-olive/50 p-6')}>
+              <div className={cn('mx-auto text-center', compact ? 'max-w-sm pt-4' : 'max-w-2xl rounded-[24px] border border-line bg-olive/50 p-4 sm:rounded-[28px] sm:p-6')}>
                 <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-lime text-matte">
                   <Sparkles className="h-6 w-6" />
                 </div>
-                <h3 className={cn('mt-4 font-display', compact ? 'text-xl' : 'text-2xl')}>
+                <h3 className={cn('mt-4 font-display', compact ? 'text-xl' : 'text-xl sm:text-2xl')}>
                   {welcomeTitle ?? `Hi${user?.name ? `, ${user.name}` : ''}`}
                 </h3>
                 <p className="mt-2 text-sm text-muted">{welcomeDescription ?? 'Send a message to start chatting. Previous conversations stay in history.'}</p>
@@ -279,22 +290,22 @@ export function ChatWorkspace({
             ) : null}
 
             {active?.messages.map((message, index) => (
-              <div key={`${message.role}-${index}`} className={cn('flex gap-3', message.role === 'user' ? 'justify-end' : 'justify-start')}>
+              <div key={`${message.role}-${index}`} className={cn('flex gap-2 sm:gap-3', message.role === 'user' ? 'justify-end' : 'justify-start')}>
                 {message.role === 'assistant' ? (
-                  <div className="mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-lime text-matte">
+                  <div className="mt-1 hidden h-9 w-9 shrink-0 place-items-center rounded-full bg-lime text-matte sm:grid">
                     <Bot className="h-4 w-4" />
                   </div>
                 ) : null}
                 <div
                   className={cn(
-                    'max-w-[80%] rounded-[24px] px-4 py-3 shadow-sm',
+                    'max-w-[92%] rounded-[24px] px-3 py-3 shadow-sm sm:max-w-[80%] sm:px-4',
                     message.role === 'user' ? 'rounded-br-md bg-lime text-matte' : 'rounded-bl-md border border-line bg-olive'
                   )}
                 >
-                  {message.role === 'assistant' ? <MarkdownView content={message.content} /> : <p className="text-sm leading-6">{message.content}</p>}
+                  {message.role === 'assistant' ? <MarkdownView content={message.content} /> : <p className="break-words text-sm leading-6">{message.content}</p>}
                 </div>
                 {message.role === 'user' ? (
-                  <div className="mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-olive text-warm">
+                  <div className="mt-1 hidden h-9 w-9 shrink-0 place-items-center rounded-full bg-olive text-warm sm:grid">
                     <UserRound className="h-4 w-4" />
                   </div>
                 ) : null}
@@ -306,7 +317,7 @@ export function ChatWorkspace({
                 <div className="mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-lime text-matte">
                   <Bot className="h-4 w-4" />
                 </div>
-                <div className="max-w-[80%] rounded-[24px] rounded-bl-md border border-line bg-olive px-4 py-3">
+                <div className="max-w-[92%] rounded-[24px] rounded-bl-md border border-line bg-olive px-3 py-3 sm:max-w-[80%] sm:px-4">
                   {streamed ? (
                     <MarkdownView content={streamed} streaming />
                   ) : (
@@ -324,13 +335,13 @@ export function ChatWorkspace({
           </div>
 
           <form
-            className="border-t border-line bg-matte/40 p-4 md:px-6"
+            className="border-t border-line bg-matte/40 p-3 sm:p-4 md:px-6"
             onSubmit={(event) => {
               event.preventDefault();
               void sendMessage();
             }}
           >
-            <div className="flex items-end gap-2 rounded-[28px] border border-line bg-charcoal p-2 transition focus-within:border-lime">
+              <div className="flex items-end gap-2 rounded-[22px] border border-line bg-charcoal p-2 transition focus-within:border-lime sm:rounded-[28px]">
               <label className="sr-only" htmlFor={`${storageKey}-composer`}>
                 Message
               </label>
@@ -349,8 +360,8 @@ export function ChatWorkspace({
                   }
                 }}
               />
-              <Button type="submit" loading={loading} icon={<SendHorizontal className="h-4 w-4" />} aria-label="Send message" className="shrink-0">
-                Send
+              <Button type="submit" loading={loading} icon={<SendHorizontal className="h-4 w-4" />} aria-label="Send message" className="shrink-0 px-3 sm:px-5">
+                <span className="hidden sm:inline">Send</span>
               </Button>
             </div>
             <div className="mt-3">

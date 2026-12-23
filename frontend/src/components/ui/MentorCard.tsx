@@ -10,7 +10,7 @@ export function MentorCard({ mentor, category }: MentorCardProps) {
   return (
     <article className="rounded-[28px] border border-line bg-charcoal p-6 md:p-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-lime">{category}</p>
           <h3 className="mt-2 font-display text-3xl text-warm">{mentor.name}</h3>
         </div>

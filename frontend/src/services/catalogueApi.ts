@@ -97,6 +97,7 @@ export async function fetchWorkshops(): Promise<Workshop[]> {
         timeLabel,
         mentorName,
         mentorExpertise,
+        thumbnail: typeof item.thumbnail === 'string' ? item.thumbnail : '',
       };
     });
 }

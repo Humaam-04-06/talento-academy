@@ -13,6 +13,7 @@ import {
   AdminCoursesPage,
   AdminSettingsPage,
   AdminTeachersPage,
+  AdminWorkshopsPage,
 } from '@/features/admin/pages/SectionPages';
 import { AcademyAssistantPage } from '@/features/academy-assistant/AcademyAssistantPage';
 import { CourseAdvisorPage } from '@/features/course-advisor/CourseAdvisorPage';
@@ -150,6 +151,7 @@ export const router = createBrowserRouter([
       { path: 'courses', element: <AdminCoursesPage /> },
       { path: 'courses/curriculum', element: <CourseCurriculumEditor /> },
       { path: 'batches', element: <AdminBatchesPage /> },
+      { path: 'workshops', element: <AdminWorkshopsPage /> },
       { path: 'settings', element: <AdminSettingsPage /> },
     ],
   },

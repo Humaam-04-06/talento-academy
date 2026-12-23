@@ -26,7 +26,7 @@ const SUGGESTIONS = [
 
 export function CourseAdvisorPage() {
   return (
-    <Container className="py-8 md:py-10">
+    <Container className="py-4 pb-24 sm:py-8 md:py-10">
       <ChatWorkspace
         storageKey="talento.chat.course-advisor"
         title="Course Advisor"
@@ -51,7 +51,7 @@ export function CourseAdvisorPage() {
           }
 
           return (
-            <div className="ml-12 grid max-w-[80%] gap-4">
+            <div className="grid w-full max-w-full gap-4 sm:ml-12 sm:max-w-[80%]">
               {recommendations.length > 0 ? (
                 <section className="rounded-[22px] border border-line bg-olive/40 p-4">
                   <h3 className="font-display text-xl">Recommended courses</h3>

@@ -45,6 +45,7 @@ export interface Workshop {
   timeLabel: string;
   mentorName: string;
   mentorExpertise: string[];
+  thumbnail?: string;
   demo?: boolean;
 }
 
@@ -54,5 +55,6 @@ export interface Mentor {
   bio: string;
   expertise: string[];
   availability: MentorAvailability;
+  photo?: string;
   demo?: boolean;
 }
