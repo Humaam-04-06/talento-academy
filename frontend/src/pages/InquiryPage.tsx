@@ -5,13 +5,13 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Container } from '@/components/ui/Container';
 import { FormError } from '@/components/ui/FormError';
 import { Input } from '@/components/ui/Input';
 import { SuccessState } from '@/components/ui/SuccessState';
 import { Textarea } from '@/components/ui/Textarea';
+import { TinctureButton } from '@/components/ui/TinctureButton';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { ApiError, apiRequest } from '@/services/api';
 import { fadeUp, transitionSlow } from '@/utils/motion';
@@ -150,9 +150,16 @@ export function InquiryPage() {
                 {...register('consent')}
               />
               <FormError message={formError} />
-              <Button type="submit" loading={isSubmitting}>
-                Submit inquiry
-              </Button>
+              <div className="flex justify-start">
+                <TinctureButton
+                  type="submit"
+                  label={isSubmitting ? 'Submitting...' : 'Submit inquiry'}
+                  loading={isSubmitting}
+                  size="md"
+                  width={1160}
+                  className="w-[250px]"
+                />
+              </div>
             </form>
           )}
         </motion.div>

@@ -1,9 +1,9 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Compass, MessageCircleQuestion, MessagesSquare, ClipboardCheck, BookOpenCheck, type LucideIcon } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { AutoAdvanceProgress } from '@/components/ui/AutoAdvanceProgress';
 import { Container } from '@/components/ui/Container';
 import { SectionHeading } from '@/components/ui/SectionHeading';
+import { TinctureButton } from '@/components/ui/TinctureButton';
 import { useAutoAdvance } from '@/hooks/useAutoAdvance';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { cn } from '@/utils/cn';
@@ -143,12 +143,9 @@ export function AiShowcaseSection() {
                   <p className="mt-2 text-sm text-warm">{feature.prompt}</p>
                   <p className="mt-5 text-xs uppercase tracking-[0.16em] text-mint">{feature.resultTitle}</p>
                 </div>
-                <Link
-                  to={feature.to}
-                  className="mt-8 inline-flex h-12 items-center rounded-full bg-lime px-6 font-semibold text-matte"
-                >
-                  Explore feature
-                </Link>
+                <div className="mt-8 flex items-center">
+                  <TinctureButton label="Explore feature" to={feature.to} size="md" renderer="css" />
+                </div>
               </motion.div>
             </AnimatePresence>
             <AutoAdvanceProgress progress={progress} reduced={reduced} />

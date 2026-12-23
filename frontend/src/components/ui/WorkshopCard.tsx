@@ -1,7 +1,7 @@
 import { ArrowUpRight, CalendarDays, Clock3, MapPin, UserRound } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
+import { SlideFillLink } from '@/components/ui/SlideFill';
 import type { Workshop } from '@/types/catalogue';
 import { cn } from '@/utils/cn';
 
@@ -90,13 +90,14 @@ export function WorkshopCard({ workshop, featured = false }: WorkshopCardProps) 
         ) : null}
         <div className="mt-auto flex flex-col items-start justify-between gap-3 pt-4 sm:flex-row sm:items-center sm:pt-5">
           <p className="text-xs text-mint sm:text-sm">{workshop.scheduleLabel}</p>
-          <Link
+          <SlideFillLink
             to="/workshops"
-            className="inline-flex items-center gap-2 rounded-full bg-lime px-3 py-2 text-xs font-semibold text-matte sm:px-4 sm:text-sm"
+            variant="primary"
+            size="sm"
+            icon={<ArrowUpRight className="h-4 w-4" aria-hidden="true" />}
           >
             Explore workshop
-            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
+          </SlideFillLink>
         </div>
       </div>
     </Card>

@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { SlideFillLink } from '@/components/ui/SlideFill';
+import { TinctureButton } from '@/components/ui/TinctureButton';
 
 export function ForgotPasswordPage() {
   return (
@@ -9,19 +10,11 @@ export function ForgotPasswordPage() {
         Password reset is not available yet because the academy authentication service does not
         currently provide a reset endpoint. You can return to login or send an inquiry.
       </p>
-      <div className="mt-8 flex flex-col gap-3">
-        <Link
-          to="/login"
-          className="inline-flex h-12 items-center justify-center rounded-full bg-lime font-semibold text-matte"
-        >
-          Back to login
-        </Link>
-        <Link
-          to="/inquiry"
-          className="inline-flex h-12 items-center justify-center rounded-full border border-line font-semibold text-warm"
-        >
+      <div className="mt-8 flex flex-col items-center gap-4">
+        <TinctureButton label="Back to login" to="/login" size="lg" width={1140} className="w-[260px]" />
+        <SlideFillLink to="/inquiry" variant="outline" size="lg" className="w-full">
           Send an inquiry
-        </Link>
+        </SlideFillLink>
       </div>
     </div>
   );

@@ -8,11 +8,12 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { AutoAdvanceProgress } from '@/components/ui/AutoAdvanceProgress';
 import { Badge } from '@/components/ui/Badge';
 import { Container } from '@/components/ui/Container';
 import { Reveal } from '@/components/ui/Reveal';
+import { SlideFillLink } from '@/components/ui/SlideFill';
+import { TinctureButton } from '@/components/ui/TinctureButton';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { useAutoAdvance } from '@/hooks/useAutoAdvance';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
@@ -153,13 +154,11 @@ export function AboutPage() {
               Talento Academy is an online educational platform. Courses that are normally costly are offered here on a
               lower budget, along with workshops, webinars, and competitions in different categories.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link to="/courses" className="inline-flex h-12 items-center justify-center rounded-full bg-lime px-6 font-semibold text-matte">
-                Explore courses
-              </Link>
-              <Link to="/contact" className="inline-flex h-12 items-center justify-center rounded-full border border-line px-6 font-semibold">
+            <div className="mt-8 flex flex-col items-center gap-4 sm:flex-row">
+              <TinctureButton label="Explore courses" to="/courses" size="lg" width={1180} className="w-[270px]" />
+              <SlideFillLink to="/contact" variant="outline" size="lg">
                 Talk to the academy
-              </Link>
+              </SlideFillLink>
             </div>
           </motion.div>
           <motion.div
@@ -367,13 +366,11 @@ export function AboutPage() {
                 Explore courses, check workshops, or send a message if you want help choosing a lower-budget path.
               </p>
             </div>
-            <div className="mt-6 flex flex-col gap-3 md:mt-0 md:flex-row">
-              <Link to="/register" className="inline-flex h-12 items-center justify-center rounded-full bg-lime px-6 font-semibold text-matte">
-                Register
-              </Link>
-              <Link to="/workshops" className="inline-flex h-12 items-center justify-center rounded-full border border-line px-6 font-semibold">
+            <div className="mt-6 flex flex-col items-center gap-4 md:mt-0 md:flex-row">
+              <TinctureButton label="Register" to="/register" size="lg" width={980} />
+              <SlideFillLink to="/workshops" variant="outline" size="lg">
                 View workshops
-              </Link>
+              </SlideFillLink>
             </div>
           </div>
         </Reveal>

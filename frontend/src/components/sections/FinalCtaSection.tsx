@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom';
 import { Container } from '@/components/ui/Container';
+import { TinctureButton } from '@/components/ui/TinctureButton';
 
 export function FinalCtaSection() {
   return (
@@ -13,12 +13,9 @@ export function FinalCtaSection() {
           <p className="mt-5 max-w-2xl text-lg text-muted">
             Explore technology education and take the next step toward developing valuable skills.
           </p>
-          <Link
-            to="/register"
-            className="mt-8 inline-flex h-12 items-center rounded-full bg-lime px-6 font-semibold text-matte"
-          >
-            Register
-          </Link>
+          <div className="mt-8 flex items-center">
+            <TinctureButton label="Register" to="/register" size="lg" renderer="css" />
+          </div>
         </div>
       </Container>
     </section>

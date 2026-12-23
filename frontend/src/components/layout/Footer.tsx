@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Container } from '@/components/ui/Container';
 import { Logo } from '@/components/ui/Logo';
+import TechText from '@/components/ui/TechText';
 import { aiLinks, primaryLinks } from '@/data/navigation';
 
 export function Footer() {
@@ -62,6 +63,32 @@ export function Footer() {
           </p>
         </div>
       </Container>
+      <div className="border-t border-line/60">
+        <Container className="py-4 sm:py-6">
+          <div className="relative h-[120px] w-full sm:h-[170px] md:h-[220px] lg:h-[250px]">
+            <TechText
+              text="Academy"
+              fontFamily="'Space Grotesk', 'Segoe UI', sans-serif"
+              fontWeight={700}
+              fontSize={190}
+              letterSpacing={-0.04}
+              color="#f5f5f0"
+              accentColor="#c8ff00"
+              reveal="letter"
+              dashLength={4}
+              dashGap={2}
+              strokeWidth={1.5}
+              specks={15}
+              intro="none"
+              introDuration={2}
+              clickKick
+              draggable
+              guides={false}
+              sweep
+            />
+          </div>
+        </Container>
+      </div>
       <Container className="border-t border-line py-5 text-sm text-muted">
         © {new Date().getFullYear()} Talento Academy. All rights reserved.
       </Container>

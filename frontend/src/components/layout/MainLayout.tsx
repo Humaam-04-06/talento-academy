@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { PublicFaqWidget } from '@/components/ai/PublicFaqWidget';
 import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
+import { SmoothScroll } from '@/components/layout/SmoothScroll';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { transitionBase } from '@/utils/motion';
 
@@ -12,6 +13,7 @@ export function MainLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-matte text-warm">
+      <SmoothScroll />
       <Header />
       <main className="flex-1">
         <AnimatePresence mode="wait">
@@ -28,7 +30,6 @@ export function MainLayout() {
       </main>
       <Footer />
       <PublicFaqWidget />
-      <ScrollRestoration />
     </div>
   );
 }

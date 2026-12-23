@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/Input';
 import { PasswordField } from '@/components/ui/PasswordField';
 import { SuccessState } from '@/components/ui/SuccessState';
 import { Textarea } from '@/components/ui/Textarea';
+import { TinctureButton } from '@/components/ui/TinctureButton';
 import { learningGoals, learningInterests } from '@/data/demoContent';
 import { useAuth } from '@/features/authentication/AuthProvider';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
@@ -320,7 +321,7 @@ export function RegistrationWizard() {
 
         <FormError message={formError} />
 
-        <div className="mt-8 flex flex-col-reverse gap-3 md:flex-row md:justify-between">
+        <div className="mt-8 flex flex-col-reverse items-center gap-4 md:flex-row md:justify-between">
           <Button
             type="button"
             variant="outline"
@@ -330,13 +331,16 @@ export function RegistrationWizard() {
             Back
           </Button>
           {step < steps.length - 1 ? (
-            <Button type="button" onClick={goNext}>
-              Continue
-            </Button>
+            <TinctureButton label="Continue" onClick={goNext} size="md" width={980} />
           ) : (
-            <Button type="submit" loading={isSubmitting}>
-              Submit registration
-            </Button>
+            <TinctureButton
+              type="submit"
+              label={isSubmitting ? 'Submitting...' : 'Submit registration'}
+              loading={isSubmitting}
+              size="md"
+              width={1320}
+              className="w-[270px]"
+            />
           )}
         </div>
       </form>

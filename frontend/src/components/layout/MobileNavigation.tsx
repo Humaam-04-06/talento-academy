@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { NavLink, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { Logo } from '@/components/ui/Logo';
+import { SlideFillLink } from '@/components/ui/SlideFill';
 import { aiLinks, primaryLinks } from '@/data/navigation';
 import { useAuth } from '@/features/authentication/AuthProvider';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
@@ -118,28 +119,34 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
             <div className="mt-auto grid gap-3 pt-8">
               {isAuthenticated && user ? (
                 <>
-                  <NavLink
+                  <SlideFillLink
                     to={dashboardPathForRole(user.role)}
                     onClick={onClose}
-                    className="inline-flex h-12 items-center justify-center rounded-full bg-lime font-semibold text-matte"
+                    variant="primary"
+                    size="lg"
+                    className="w-full"
                   >
                     My Dashboard
-                  </NavLink>
-                  <NavLink
+                  </SlideFillLink>
+                  <SlideFillLink
                     to={profilePathForRole(user.role)}
                     onClick={onClose}
-                    className="inline-flex h-12 items-center justify-center rounded-full border border-line font-semibold text-warm"
+                    variant="outline"
+                    size="lg"
+                    className="w-full"
                   >
                     My Profile
-                  </NavLink>
+                  </SlideFillLink>
                   {user.role !== 'student' ? (
-                    <NavLink
+                    <SlideFillLink
                       to={settingsPathForRole(user.role)}
                       onClick={onClose}
-                      className="inline-flex h-12 items-center justify-center rounded-full border border-line font-semibold text-warm"
+                      variant="outline"
+                      size="lg"
+                      className="w-full"
                     >
                       Account Settings
-                    </NavLink>
+                    </SlideFillLink>
                   ) : null}
                   <Button variant="outline" onClick={logout}>
                     Logout
@@ -147,20 +154,24 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
                 </>
               ) : (
                 <>
-                  <NavLink
+                  <SlideFillLink
                     to="/login"
                     onClick={onClose}
-                    className="inline-flex h-12 items-center justify-center rounded-full border border-line font-semibold text-warm"
+                    variant="outline"
+                    size="lg"
+                    className="w-full"
                   >
                     Login
-                  </NavLink>
-                  <NavLink
+                  </SlideFillLink>
+                  <SlideFillLink
                     to="/register"
                     onClick={onClose}
-                    className="inline-flex h-12 items-center justify-center rounded-full bg-lime font-semibold text-matte"
+                    variant="primary"
+                    size="lg"
+                    className="w-full"
                   >
                     Register
-                  </NavLink>
+                  </SlideFillLink>
                 </>
               )}
             </div>

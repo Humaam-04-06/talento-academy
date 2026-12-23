@@ -11,13 +11,27 @@ export function HomePage() {
   return (
     <div>
       <HeroSection />
-      <IntroSection />
-      <ProgramsSection />
-      <WhySection />
-      <WorkshopsSection />
-      <AiShowcaseSection />
-      <JourneySection />
-      <FinalCtaSection />
+      <div className="perf-section">
+        <IntroSection />
+      </div>
+      <div className="perf-section">
+        <ProgramsSection />
+      </div>
+      <div className="perf-section">
+        <WhySection />
+      </div>
+      <div className="perf-section">
+        <WorkshopsSection />
+      </div>
+      <div className="perf-section">
+        <AiShowcaseSection />
+      </div>
+      <div className="perf-section">
+        <JourneySection />
+      </div>
+      <div className="perf-section">
+        <FinalCtaSection />
+      </div>
     </div>
   );
 }

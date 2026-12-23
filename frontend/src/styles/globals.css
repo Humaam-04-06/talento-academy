@@ -26,8 +26,17 @@ body,
   min-height: 100%;
 }
 
-html {
-  scroll-behavior: smooth;
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
 }
 
 body {
@@ -37,6 +46,9 @@ body {
   font-family: var(--font-sans);
   line-height: 1.65;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 h1,
@@ -190,6 +202,11 @@ input:-webkit-autofill:active {
 
 .login-float {
   animation: login-float 5.5s ease-in-out infinite;
+}
+
+.perf-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 620px;
 }
 
 @media (prefers-reduced-motion: reduce) {

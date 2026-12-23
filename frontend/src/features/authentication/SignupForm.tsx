@@ -3,11 +3,11 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
-import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { FormError } from '@/components/ui/FormError';
 import { Input } from '@/components/ui/Input';
 import { PasswordField } from '@/components/ui/PasswordField';
+import { TinctureButton } from '@/components/ui/TinctureButton';
 import { useAuth } from '@/features/authentication/AuthProvider';
 import { PasswordChecklist } from '@/features/authentication/PasswordChecklist';
 import { PASSWORD_HINT, validatePassword } from '@/utils/validation';
@@ -92,9 +92,16 @@ export function SignupForm() {
         {...register('terms')}
       />
       <FormError message={formError} />
-      <Button type="submit" size="lg" loading={isSubmitting}>
-        Create account
-      </Button>
+      <div className="flex justify-center sm:justify-start">
+        <TinctureButton
+          type="submit"
+          label={isSubmitting ? 'Creating...' : 'Create account'}
+          loading={isSubmitting}
+          size="lg"
+          width={1180}
+          className="w-[260px]"
+        />
+      </div>
       <p className="text-sm text-muted">
         Already have an account?{' '}
         <Link to="/login" className="font-semibold text-lime hover:text-mint">

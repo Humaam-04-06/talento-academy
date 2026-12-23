@@ -1,6 +1,5 @@
 import { BookOpen, Compass, MessageSquareText, Users } from 'lucide-react';
 import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/Badge';
 import { Container } from '@/components/ui/Container';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -10,6 +9,8 @@ import { PageHero } from '@/components/ui/PageHero';
 import { Reveal } from '@/components/ui/Reveal';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { SlideFillLink } from '@/components/ui/SlideFill';
+import { TinctureButton } from '@/components/ui/TinctureButton';
 import { useMentors } from '@/hooks/useCatalogue';
 import type { Mentor } from '@/types/catalogue';
 
@@ -85,13 +86,17 @@ export function MentorsPage() {
         title="Learn with mentors who keep the path practical."
         description="Mentors support academy courses with specialty guidance, practice, and a clearer next step. Read how mentoring works, then browse published profiles by track."
         action={
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <a href="#mentor-profiles" className="inline-flex h-12 items-center justify-center rounded-full bg-lime px-6 font-semibold text-matte">
-              View mentor profiles
-            </a>
-            <Link to="/courses" className="inline-flex h-12 items-center justify-center rounded-full border border-line px-6 font-semibold">
+          <div className="flex flex-col items-center gap-4 sm:flex-row">
+            <TinctureButton
+              label="View mentor profiles"
+              href="#mentor-profiles"
+              size="lg"
+              width={1360}
+              className="w-[300px]"
+            />
+            <SlideFillLink to="/courses" variant="outline" size="lg">
               Explore courses
-            </Link>
+            </SlideFillLink>
           </div>
         }
       />

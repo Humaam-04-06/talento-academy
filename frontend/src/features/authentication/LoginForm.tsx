@@ -1,14 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowRight, LockKeyhole, Mail } from 'lucide-react';
+import { LockKeyhole, Mail } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
-import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { FormError } from '@/components/ui/FormError';
 import { Input } from '@/components/ui/Input';
 import { PasswordField } from '@/components/ui/PasswordField';
+import { TinctureButton } from '@/components/ui/TinctureButton';
 import { useAuth } from '@/features/authentication/AuthProvider';
 import { ApiError } from '@/services/api';
 import { cn } from '@/utils/cn';
@@ -80,10 +80,16 @@ export function LoginForm() {
         </Link>
       </div>
       <FormError message={formError} />
-      <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
-        Sign in
-        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-      </Button>
+      <div className="flex justify-center">
+        <TinctureButton
+          type="submit"
+          label={isSubmitting ? 'Signing in...' : 'Sign in'}
+          loading={isSubmitting}
+          size="lg"
+          width={1080}
+          className="w-[260px]"
+        />
+      </div>
       <p className="text-center text-sm text-muted">
         New to Talento Academy?{' '}
         <Link to="/register" className="font-semibold text-lime hover:text-mint">

@@ -5,6 +5,8 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHero } from '@/components/ui/PageHero';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { SlideFillLink } from '@/components/ui/SlideFill';
+import { TinctureButton } from '@/components/ui/TinctureButton';
 import { useCourse } from '@/hooks/useCatalogue';
 
 export function CourseDetailPage() {
@@ -119,16 +121,17 @@ export function CourseDetailPage() {
         <aside className="h-fit rounded-[28px] border border-line bg-olive p-6">
           <h2 className="font-display text-2xl">Next step</h2>
           <p className="mt-3 text-sm text-muted">Register as a student or send an inquiry about this program.</p>
-          <div className="mt-6 grid gap-3">
-            <Link
+          <div className="mt-6 flex flex-col items-center gap-4">
+            <TinctureButton
+              label="Register / Apply"
               to={`/register?courseId=${course.id}`}
-              className="inline-flex h-12 items-center justify-center rounded-full bg-lime font-semibold text-matte"
-            >
-              Register / Apply
-            </Link>
-            <Link to="/inquiry" className="inline-flex h-12 items-center justify-center rounded-full border border-line font-semibold">
+              size="md"
+              width={1220}
+              className="w-[260px]"
+            />
+            <SlideFillLink to="/inquiry" variant="outline" size="lg" className="w-full">
               Send an inquiry
-            </Link>
+            </SlideFillLink>
           </div>
         </aside>
       </Container>
