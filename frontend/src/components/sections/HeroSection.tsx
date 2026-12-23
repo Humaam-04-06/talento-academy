@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { BookOpen, Sparkles } from 'lucide-react';
-import CursorRingField from '@/components/originkit/ui/cursor-ring-field';
+import CursorRingField from '@/components/effects/cursor-ring-field';
 import { Badge } from '@/components/ui/Badge';
 import CircularGallery, { type CircularGalleryItem } from '@/components/ui/CircularGallery';
 import { Container } from '@/components/ui/Container';

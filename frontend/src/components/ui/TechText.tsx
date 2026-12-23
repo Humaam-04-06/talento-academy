@@ -141,7 +141,7 @@ interface Settings {
 }
 
 const TechText = ({
-  text = 'React Bits',
+  text = 'Academy',
   fontFamily = '',
   fontWeight = 600,
   fontSize = 150,

@@ -1,5 +1,4 @@
 /* eslint-disable */
-// Originkit — props baked into the default export.
 "use client";
 
 import * as React from "react";
@@ -117,7 +116,7 @@ type Props = {
   style?: React.CSSProperties;
 };
 
-function __OriginkitBase_SlideFillButton(props: Props) {
+function SlideFillButtonBase(props: Props) {
   const {
     label = "WATER FILL",
     font = {
@@ -614,7 +613,7 @@ function __OriginkitBase_SlideFillButton(props: Props) {
   );
 }
 
-const __originkitPresetProps = {
+const defaultPresetProps = {
   "gap": 12,
   "font": {
     "variant": "Medium",
@@ -676,5 +675,5 @@ const __originkitPresetProps = {
 };
 
 export default function SlideFillButton(props: Record<string, unknown>) {
-  return <__OriginkitBase_SlideFillButton {...({ ...__originkitPresetProps, ...props } as unknown as import("react").ComponentProps<typeof __OriginkitBase_SlideFillButton>)} />;
+  return <SlideFillButtonBase {...({ ...defaultPresetProps, ...props } as unknown as import("react").ComponentProps<typeof SlideFillButtonBase>)} />;
 }

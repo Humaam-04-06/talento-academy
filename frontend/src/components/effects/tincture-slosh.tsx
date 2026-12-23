@@ -1,7 +1,4 @@
 /* eslint-disable */
-// Delivered by Originkit · stack: nextjs · styling: tailwind
-// Set these props to match the Originkit preview:
-//   advanced={{"glow":100,"depth":64,"gloss":100,"detail":100,"shadow":100,"glowDrop":18,"vignette":4,"glowReach":15,"waveSpeed":2.2,"refraction":100,"gradientSpan":1.6}}
 "use client"
 import { useEffect, useRef, useState } from "react"
 import type { CSSProperties } from "react"

@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import TinctureSlosh from '@/components/originkit/ui/tincture-slosh';
+import TinctureSlosh from '@/components/effects/tincture-slosh';
 import { cn } from '@/utils/cn';
 
 type TinctureSize = 'sm' | 'md' | 'lg';
